@@ -1,78 +1,1959 @@
-<!doctype html><html lang=en-GB><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content="#173f33"><link rel=manifest href="manifest.webmanifest"><title>Bitepilot · London food delivery</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f8f8f3;color:#17382e;font:16px/1.45 system-ui;--g:#154534;--l:#cefa79}header,nav{position:sticky;top:0;background:#fff;z-index:3;padding:12px max(16px,calc(50% - 530px));box-shadow:0 1px 0 #18372215}main{max-width:1096px;margin:auto;padding:12px 16px 130px}nav{position:fixed;inset:auto 0 0;box-shadow:0 -1px 10px #0001;padding-bottom:max(12px,env(safe-area-inset-bottom))}.row,header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.wrap{flex-wrap:wrap}.logo{font:bold italic 26px system-ui;letter-spacing:-1.5px;padding:0;color:var(--g);background:none}button,input,select{font:inherit;border:0;border-radius:14px;padding:12px;min-width:0;max-width:100%}button{cursor:pointer;background:#eef2ea;color:var(--g);font-size:14px;font-weight:700;min-height:43px;transition:.15s}button:active{transform:scale(.97)}button:disabled{opacity:.55}nav button{flex:1;padding:7px 3px;font-size:13px;background:white}.on,.cta{background:var(--g);color:white}.cta{width:100%;margin-top:12px;font-size:16px}.hero{background:linear-gradient(90deg,#123f32 25%,#133f32dc 49%,transparent),var(--pic) center right/cover,#123f32;color:white;border-radius:24px;padding:24px;margin:16px 0}.hero b,.lime{color:var(--l)}h1,h2,h3,p{margin:6px 0 12px}h1{font-size:clamp(32px,6vw,56px);line-height:1.04;letter-spacing:-.05em}h2{letter-spacing:-.04em;margin-top:22px}small,.muted{color:#596d63;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.card,dialog{background:white;border-radius:20px;padding:16px;border:1px solid #dee5dc;overflow-wrap:anywhere;margin-bottom:12px}.cover{display:block;width:100%;height:166px;border-radius:15px;background:var(--pic) center/cover,#ebdfc9}.card h3{margin:10px 0 3px}.card button.cover{padding:0}.chips{display:flex;gap:8px;overflow:auto;padding:12px 0}.chips button{white-space:nowrap;border-radius:30px}.chips button:not(.on){background:white;border:1px solid #ddd}input,select{display:block;width:100%;background:white;border:1px solid #cedacf;margin:7px 0 12px}dialog{width:min(440px,94%);margin:auto;max-height:90dvh;padding:22px}dialog::backdrop{background:#0b241db0}.price{font-weight:750;white-space:nowrap}hr{border:0;border-top:1px solid #ddd;margin:16px 0}progress{accent-color:#218652;width:100%}#toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#162f26;color:white;border-radius:16px;padding:14px;z-index:9}#toast:empty,#error:empty{display:none}#error{color:#ab3221}.tag{border-radius:12px;background:#e5fac2;padding:5px 10px;font-size:13px;font-weight:700}section{max-width:680px;margin:auto}a{color:inherit}
-</style>
-<header><button class=logo onclick="go(home())">bitepilot.</button><small>London · UK</small><button id=account></button></header>
-<main id=main></main><nav id=nav></nav><dialog id=modal><div class=row><b id=title></b><button onclick="modal.close()" aria-label="Close">✕</button></div><div id=bodybox></div><p id=error role=alert></p></dialog><div id=toast role=status></div>
-<script>
-const gateway='https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu-central-1.aws.neon.tech/';let stripe=false;
-async function service(payload){let res=await fetch(gateway,payload?{method:'POST',headers:{'Content-Type':'application/json',...(jwt?{Authorization:'Bearer '+jwt}:{})},body:JSON.stringify(payload)}:{});let j=await res.json();if(!res.ok)throw Error(j.message);return j}
-async function pay(id){try{msg('Opening Stripe…');jwt=(await auth('token')).token;let {url}=await service({id});if(new URL(url).origin!=='https://checkout.stripe.com')throw Error('Checkout unavailable');location.assign(url)}catch(e){msg(e.message)}}
-async function init(){
- let session=new URLSearchParams(location.search).get('session')
- if(session){try{await service({session});history.replaceState(null,'',location.pathname);resume='Orders'}catch(e){msg(e.message)}}
- if(localStorage.pilotSigned)sync(true);
- try{let j=await service();stripe=j.enabled;if(!role&&!busy&&!modal.open){data=j.catalog;if(!$('search')?.matches(':focus'))render()}}catch{if(!role)msg('Showing sample menu. Sign in for live prices.')}
-}
-const AUTH='https://ep-snowy-mouse-bg1lw6zo.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth',API='https://ep-snowy-mouse-bg1lw6zo.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1/rpc/pilot',catalog={"role":null,"saved":null,"dishes":[{"id":1,"name":"Classic burger","photo":null,"price":899,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Grilled burger with house sauce","restaurant_id":1},{"id":2,"name":"Chicken biryani","photo":null,"price":1099,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Spiced rice and chicken","restaurant_id":2},{"id":3,"name":"Margherita","photo":null,"price":999,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Tomato and mozzarella","restaurant_id":3},{"id":4,"name":"Double smash","photo":null,"price":1250,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Two beef patties, cheddar and pickles","restaurant_id":1},{"id":5,"name":"Garlic bread","photo":null,"price":425,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Fresh parsley and olive oil","restaurant_id":3},{"id":6,"name":"Chana masala","photo":null,"price":850,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Chickpeas, ginger and cumin","restaurant_id":2},{"id":7,"name":"Funghi","photo":null,"price":1150,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Wild mushrooms and fresh thyme","restaurant_id":3},{"id":8,"name":"Diavola","photo":null,"price":1299,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Spicy salami, chilli and mozzarella","restaurant_id":3},{"id":9,"name":"Crispy chicken","photo":null,"price":1049,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Buttermilk chicken and slaw","restaurant_id":1},{"id":10,"name":"Skin-on fries","photo":null,"price":350,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Sea salt and rosemary","restaurant_id":1},{"id":11,"name":"Garlic naan","photo":null,"price":295,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Tandoor baked with coriander","restaurant_id":2},{"id":12,"name":"Butter chicken","photo":null,"price":1295,"menu_id":null,"calories":null,"allergens":null,"available":true,"category_id":null,"description":"Creamy tomato curry with basmati","restaurant_id":2}],"orders":null,"promos":[{"code":"WELCOME10","active":true,"percent":10}],"riders":null,"created":null,"reviews":null,"restaurants":[{"id":1,"fee":199,"name":"Flame & Bun","open":true,"cuisine":"Burgers","minimum":1000,"approved":true},{"id":2,"fee":199,"name":"Spice District","open":true,"cuisine":"Indian","minimum":1000,"approved":true},{"id":3,"fee":199,"name":"Little Napoli","open":true,"cuisine":"Pizza","minimum":1000,"approved":true}]};
-const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),gb=x=>'£'+(x/100).toFixed(2),val=id=>$(id).value.trim(),btn=(label,act,c='')=>`<button type=button class="${c}" onclick="${act}">${label}</button>`,input=(id,ph,v='',attrs='')=>`<input id="${id}" aria-label="${ph}" placeholder="${ph}" value="${esc(v)}" ${attrs}>`,row=(a,b)=>`<div class="row wrap"><span>${a}</span><b>${b}</b></div>`;
-let data=catalog,role=null,jwt='',page='Explore',filter='All',query='',cart=JSON.parse(localStorage.pilotCart||'[]'),promo='',busy=false,seq=0,timer,key=crypto.randomUUID(),resume='',last=0;
-const list=n=>data[n]||[],dish=id=>list('dishes').find(x=>x.id===id),rest=id=>list('restaurants').find(x=>x.id===id),home=()=>!role||role==='customer'?'Explore':'Orders',pics=['1568901346375-23c9450c58cd','1563379091339-03246963d7d3','1574071318508-1cdbab80d002'],pic=i=>'--pic:url(https://images.unsplash.com/photo-'+pics[i-1]+'?w=900&fit=crop&q=80)';
-function msg(m){if(modal.open){$('error').textContent=m;return}toast.textContent=m;clearTimeout(timer);timer=setTimeout(()=>toast.textContent='',4500)}
-function pop(t,h){titleBox(t);bodybox.innerHTML=h;$('error').textContent='';modal.showModal()}
-function titleBox(t){$('title').textContent=t}
-async function auth(path,body){let r=await fetch(AUTH+'/'+path,{credentials:'include',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Sign-in failed. Check your credentials and allow session cookies.');return r.json()}
-async function rpc(action='read',args={}){
- if(!jwt||Date.now()-last>120000){jwt=(await auth('token')).token;last=Date.now()}
- let r=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:JSON.stringify({p:{action,...args}})}),j=await r.json();if(!r.ok){jwt='';throw Error(j.message)}if(!j.role)throw Error('Use a pilot account');return j
-}
-function login(dest=''){resume=dest;pop('Pilot sign-in',`<p>Shared test accounts. Use fictional details only.</p><div class="row wrap">${['customer','restaurant','rider','admin'].map(r=>btn(r,"fill('"+r+"')")).join('')}</div><form onsubmit="event.preventDefault();signIn()">${input('email','Email','','type=email required')}${input('pass','Password','','type=password required')}<button class=cta>Sign in</button></form>`);fill('customer')}
-function fill(r){$('email').value=r+'@bitepilot.example.com';$('pass').value='Pilot!2026test'}
-async function signIn(){if(busy)return;busy=true;seq++;msg('Signing in…');try{await auth('sign-in/email',{email:val('email'),password:val('pass')});jwt='';data=await rpc();role=data.role;localStorage.pilotSigned='1';modal.close();go(role==='customer'&&resume?resume:home())}catch(e){msg(e.message)}finally{busy=false}}
-async function logout(){if(busy)return;busy=true;seq++;try{await auth('sign-out',{});jwt='';role=null;localStorage.removeItem('pilotSigned');data=catalog;promo='';modal.close();go(home());setTimeout(init,0)}catch(e){msg(e.message)}finally{busy=false}}
-async function sync(first=false){if(busy||modal.open||document.hidden||(!first&&!role))return;let n=++seq;try{let j=await rpc();if(n!==seq||modal.open)return;let changed=JSON.stringify(data)!==JSON.stringify(j);data=j;role=j.role;if(first&&page==='Explore')go(resume||home());else if(changed&&['Orders','History','Reports','Approvals','Menu','Promos'].includes(page))render()}catch(e){if(!first)msg('Updates paused · '+e.message)}}
-async function send(a,args,after){if(busy)return;busy=true;seq++;msg('Saving…');try{data=await rpc(a,args);modal.close();toast.textContent='';if(after)after();else render()}catch(e){msg(e.message)}finally{busy=false}}
-function go(p){page=p;render();scrollTo(0,0)}
-function render(){
- account.textContent=role||'Sign in';account.onclick=()=>role?pop('Signed in as '+role,btn('Sign out','logout()','cta')):login();
- let tabs={restaurant:['Orders','History','Menu'],admin:['Orders','Approvals','Promos','Reports'],rider:['Orders','History','Earnings']}[role]||['Explore','Saved','Orders','Basket'];
- nav.innerHTML=tabs.map(t=>btn(t+(t==='Basket'?' '+cart.reduce((a,b)=>a+b.qty,0):''),!role&&['Saved','Orders'].includes(t)?"login('"+t+"')":"go('"+t+"')",page===t?'on':'')).join('');
- if(typeof page==='number')return menu(page);
- if(page==='Explore'||page==='Saved'){
- main.innerHTML=(page==='Explore'?`<div class=hero style="${pic(1)}"><b>LONDON EDIT</b><h1>Big bites.<br>Local spots.</h1><span>Try <b>WELCOME10</b></span></div>`:'<h2>Favourites</h2>')+input('search','Search dishes or restaurants',query,'oninput="query=this.value;cards()" type=search')+'<div id=chips class=chips></div><div id=results></div>';cards();return}
- main.innerHTML='<section>'+({Basket:basket,Menu:manage,Approvals:approvals,Promos:promos,Reports:report,Earnings:report}[page]||orders)()+'</section>'
-}
-function cards(){
- chips.innerHTML=['All','Burgers','Indian','Pizza','Under £10'].map(f=>btn(f,"filter='"+f+"';cards()",filter===f?'on':'')).join('');
- let rs=list('restaurants').filter(r=>r.approved&&(page!=='Saved'||list('saved').includes(r.id))&&list('dishes').some(d=>d.available&&d.restaurant_id===r.id&&(filter==='All'||filter===r.cuisine||filter==='Under £10'&&d.price<1000)&&[r.name,r.cuisine,d.name,d.description].join(' ').toLowerCase().includes(query.toLowerCase())));
- results.innerHTML='<h2>'+ (rs.length?'Near you in London':'No matches')+'</h2><div class=grid>'+rs.map(r=>{let saved=list('saved').includes(r.id),reviews=list('reviews').filter(x=>x.rid===r.id);return `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" style="${pic(r.id)}" onclick="go(${r.id})"></button><div class=row><h3 onclick="go(${r.id})">${esc(r.name)}</h3>${btn(saved?'♥ Saved':'♡ Save',role?"send('"+(saved?'remove':'save')+"',{id:"+r.id+"})":"login()")}</div><small>${r.cuisine} · ${gb(r.fee)} delivery · ${gb(r.minimum)} min</small>${row(reviews.length?'★ '+(reviews.reduce((s,x)=>s+x.rating,0)/reviews.length).toFixed(1):'New',btn('View menu →','go('+r.id+')'))}</article>`}).join('')+'</div><small>Public pilot · Sample restaurants and photos. Use fictional addresses only.</small>'
-}
-function menu(id){let r=rest(id);if(!r)return go('Explore');main.innerHTML=btn('← Explore',"go('Explore')")+`<div class=hero style="${pic(id)}"><h1>${esc(r.name)}</h1>${gb(r.minimum)} min · ${gb(r.fee)} delivery</div><h2>Menu</h2><div class=grid>`+list('dishes').filter(d=>d.restaurant_id===id&&d.available).map(d=>`<article class=card><h3>${esc(d.name)}</h3><p class=muted>${esc(d.description)}</p>${row(gb(d.price),btn('Add +','choose('+d.id+')','on'))}</article>`).join('')+'</div><h2>Reviews</h2>'+(list('reviews').filter(x=>x.rid===id).map(x=>'<p>★ '+x.rating+' · '+esc(x.comment)+'</p>').join('')||'No reviews yet')}
-function choose(id){let d=dish(id);pop(d.name,'<p>'+esc(d.description)+'</p><label>Portion<select id=size><option value="">Regular · '+gb(d.price)+'</option><option value="large">Large · +£2</option></select></label>'+input('note','Kitchen note','','maxlength=100')+'Quantity'+input('qty','Quantity',1,'type=number min=1 max=20')+btn('Add to basket','add('+id+')','cta'))}
-function saveCart(){localStorage.pilotCart=JSON.stringify(cart);key=crypto.randomUUID();render()}
-function add(id){let qty=+val('qty');if(!Number.isInteger(qty)||qty<1||qty>20)return msg('Choose 1–20');if(cart.length&&cart[0].rid!==dish(id).restaurant_id){if(!confirm('Replace basket from another restaurant?'))return;cart=[]}cart.push({id,rid:dish(id).restaurant_id,qty,large:!!val('size'),note:val('note')});modal.close();saveCart();msg('Added to basket')}
-function adjust(i,n){cart[i].qty=Math.min(20,cart[i].qty+n);if(!cart[i].qty)cart.splice(i,1);saveCart()}
-function totals(){let r=rest(cart[0].rid),s=cart.reduce((a,x)=>a+((dish(x.id)?.price||0)+(x.large?200:0))*x.qty,0),v=Math.round(s*(list('promos').find(x=>x.active&&x.code===promo)?.percent||0)/100);return {r,s,v,total:s-v+(r?.fee||0)}}
-function apply(){promo=val('code').toUpperCase();if(!list('promos').some(x=>x.active&&x.code===promo)){promo='';msg('Invalid promo')}render()}
-function basket(){if(!cart.length)return '<h2>Your basket is empty</h2>'+btn('Explore restaurants',"go('Explore')");let {r,s,v,total}=totals();return '<h2>Your basket</h2><div class=card>'+cart.map((x,i)=>row(esc(dish(x.id)?.name||'Unavailable')+(x.large?' · Large':'')+'<br><small>'+esc(x.note)+'</small>',gb(((dish(x.id)?.price||0)+(x.large?200:0))*x.qty)+' '+btn('−','adjust('+i+',-1)')+' '+x.qty+' '+btn('+','adjust('+i+',1)'))+'<hr>').join('')+btn('Clear basket','cart=[];saveCart()')+btn('Add more','go('+cart[0].rid+')')+'<div class=row>'+input('code','Promo code',promo)+btn('Apply','apply()')+'</div>'+row('Subtotal',gb(s))+row('Discount','−'+gb(v))+row('Delivery',gb(r?.fee||0))+'<hr>'+row('Total',gb(total))+(!r||cart.some(x=>!dish(x.id)?.available)?'Remove unavailable items':s<r.minimum?'Add '+gb(r.minimum-s)+' to reach minimum':btn('Checkout',role?'checkout()':"login('Basket')",'cta'))+'</div>'}
-function checkout(){let {r,total}=totals();pop('Checkout · '+gb(total),'<p>Public test order. Enter a fictional address only.</p>'+input('street','Street and town','', 'maxlength=150')+input('postcode','UK postcode')+'<select id=method><option>Cash on delivery</option><option '+(stripe?'':'disabled')+' value=Stripe>Stripe test card '+(stripe?'':'· unavailable')+'</option></select>'+btn('Place order · '+gb(total),"place()",'cta'))}
-function place(){let {r,total}=totals();let method=val('method');send('order',{method,id:r.id,total,address:val('street'),postcode:val('postcode'),items:cart,key,code:promo},()=>{cart=[];promo='';saveCart();go('Orders');if(method==='Stripe')pay(data.created);else msg('Order #'+data.created+' placed')})}
-const stages=['Placed','Accepted','Preparing','Ready','Assigned','Picked up','Delivered']
-function orders(){let all=list('orders'),past=o=>['Cancelled','Delivered'].includes(o.status),rows=all.filter(o=>['customer','admin'].includes(role)||past(o)===(page==='History'));return '<h2>'+({restaurant:'Kitchen',admin:'All orders',rider:'Delivery offers & trips',customer:'Your orders'}[role])+'</h2><p class=muted>Updates every 6 seconds · '+page+'</p>'+(rows.map(o=>{
- let s=o.status,i=stages.indexOf(s),next=stages[i+1],step=(n,t=n)=>btn(t,"send('step',{id:"+o.id+",next:'"+n+"'})",'cta');
- return '<article class=card>'+row('#'+o.id+' · '+esc(rest(o.rid)?.name||'Restaurant'),'<span class=tag>'+s+'</span>')+'<small>'+new Date(o.date).toLocaleString('en-GB')+'</small><p>'+esc(o.address)+'</p>'+(i>=0?'<progress max=7 value='+(i+1)+'></progress>':'')+o.items.map(x=>row(x.qty+' × '+esc(x.options.name)+(x.options.large?' · Large':'')+' '+esc(x.options.note),gb(x.price*x.qty))).join('')+'<hr>'+row('Delivery '+gb(o.shipping)+' · Discount '+gb(o.discount),'')+row(o.method+' · '+o.payment,gb(o.total))+
- (role==='customer'&&s==='Awaiting payment'?btn('Pay with Stripe','pay('+o.id+')','cta'):'')+
- (role==='restaurant'&&i>=0&&i<3?step(next,['Accept order','Start preparing','Ready for pickup'][i]):'')+
- ((role==='restaurant'&&i===0||role==='admin'&&i>=0&&i<=3)?step('Cancelled','Cancel order'):'')+
- (role==='rider'&&i>=3&&i<6?step(next,['Accept offer · £3.50','Confirm pickup',o.method==='Cash'?'Cash collected · Deliver':'Confirm delivery'][i-3]):'')+
- (role==='customer'&&i===6&&!list('reviews').some(x=>x.order===o.id)?btn('Review order','review('+o.id+')','cta'):'')+'</article>'}).join('')||'No orders here yet.')}
-function review(id){pop('Review order #'+id,'<select id=rating>'+[5,4,3,2,1].map(n=>'<option value='+n+'>'+n+' stars</option>').join('')+'</select>'+input('comment','Your review','','maxlength=300')+btn('Submit review',"send('review',{id:"+id+",rating:+val('rating'),comment:val('comment')})",'cta'))}
-function manage(){return list('restaurants').map(r=>'<h2>'+esc(r.name)+'</h2>'+list('dishes').filter(d=>d.restaurant_id===r.id).map(d=>row(esc(d.name)+' · '+gb(d.price)+(d.available?'':' · Sold out'),btn('Edit','edit('+r.id+','+d.id+')'))).join('')+btn('New dish','edit('+r.id+')','cta')).join('')}
-function edit(id,n){let d=dish(n)||{};pop('Menu item',input('namebox','Dish name',d.name)+input('desc','Description',d.description)+input('price','Price in GBP',n?d.price/100:'','type=number step=.01')+'<select id=avail><option value=yes>Available</option><option value=no>Sold out</option></select>'+btn('Save dish',"send('dish',{id:"+id+",dish:"+n+",name:val('namebox'),description:val('desc'),price:Math.round(val('price')*100),available:val('avail')==='yes'})",'cta'));$('avail').value=d.available===false?'no':'yes'}
-function approvals(){return '<h2>Approvals</h2>'+['restaurants','riders'].map(t=>list(t).map(x=>row(esc(x.name||'Rider #'+x.id)+' · '+(x.approved?'Approved':'Paused'),btn(x.approved?'Pause':'Approve',"send('approve',{id:"+x.id+",type:'"+t.slice(0,-1)+"',value:"+!x.approved+"})"))).join('')).join('')}
-function promos(){return '<h2>Promotions</h2>'+list('promos').map(x=>row(esc(x.code)+' · '+x.percent+'%',btn(x.active?'Disable':'Enable',"send('promo',{code:'"+x.code+"',percent:"+x.percent+",active:"+!x.active+"})"))).join('')+btn('New promotion','newPromo()','cta')}
-function newPromo(){pop('Promotion',input('promoName','Code')+input('percent','Percentage','','type=number min=1 max=100')+btn('Save promo',"send('promo',{code:val('promoName'),percent:+val('percent'),active:true})",'cta'))}
-function report(){let done=list('orders').filter(o=>o.status==='Delivered');return '<h2>'+page+'</h2>'+row('Completed deliveries',done.length)+(role==='rider'?row('Estimated at £3.50 per delivery',gb(done.length*350)):row('Cash collected',gb(done.filter(o=>o.method==='Cash').reduce((a,o)=>a+o.total,0)))+row('Stripe test',gb(done.filter(o=>o.method==='Stripe').reduce((a,o)=>a+o.total,0)))+row('Discounts',gb(done.reduce((a,o)=>a+o.discount,0)))+row('Cancelled',list('orders').filter(o=>o.status==='Cancelled').length))}
-render();init();setInterval(()=>sync(),6000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Offline mode unavailable'))
-</script></html>
+<!doctype html>
+<html lang="en-GB">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="theme-color" content="#173f33" /><link
+    rel="manifest"
+    href="manifest.webmanifest"
+  /><title>Bitepilot · London food delivery</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f8f8f3;
+      color: #17382e;
+      font: 16px/1.45 system-ui;
+      --g: #154534;
+      --l: #cefa79;
+    }
+    header,
+    nav {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 3;
+      padding: 12px max(16px, calc(50% - 530px));
+      box-shadow: 0 1px 0 #18372215;
+    }
+    main {
+      max-width: 1096px;
+      margin: auto;
+      padding: 12px 16px 130px;
+    }
+    nav {
+      position: fixed;
+      inset: auto 0 0;
+      box-shadow: 0 -1px 10px #0001;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .row,
+    header,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wrap {
+      flex-wrap: wrap;
+    }
+    .logo {
+      font: bold italic 26px system-ui;
+      letter-spacing: -1.5px;
+      padding: 0;
+      color: var(--g);
+      background: none;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      background: #eef2ea;
+      color: var(--g);
+      font-size: 14px;
+      font-weight: 700;
+      min-height: 43px;
+      transition: 0.15s;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    nav button {
+      flex: 1;
+      padding: 7px 3px;
+      font-size: 13px;
+      background: white;
+    }
+    .on,
+    .cta {
+      background: var(--g);
+      color: white;
+    }
+    .cta {
+      width: 100%;
+      margin-top: 12px;
+      font-size: 16px;
+    }
+    .hero {
+      background:
+        linear-gradient(90deg, #123f32 25%, #133f32dc 49%, transparent),
+        var(--pic) center right/cover,
+        #123f32;
+      color: white;
+      border-radius: 24px;
+      padding: 24px;
+      margin: 16px 0;
+    }
+    .hero b,
+    .lime {
+      color: var(--l);
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 6px 0 12px;
+    }
+    h1 {
+      font-size: clamp(32px, 6vw, 56px);
+      line-height: 1.04;
+      letter-spacing: -0.05em;
+    }
+    h2 {
+      letter-spacing: -0.04em;
+      margin-top: 22px;
+    }
+    small,
+    .muted {
+      color: #596d63;
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 16px;
+    }
+    .card,
+    dialog {
+      background: white;
+      border-radius: 20px;
+      padding: 16px;
+      border: 1px solid #dee5dc;
+      overflow-wrap: anywhere;
+      margin-bottom: 12px;
+    }
+    .cover {
+      display: block;
+      width: 100%;
+      height: 166px;
+      border-radius: 15px;
+      background:
+        var(--pic) center/cover,
+        #ebdfc9;
+    }
+    .card h3 {
+      margin: 10px 0 3px;
+    }
+    .card button.cover {
+      padding: 0;
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow: auto;
+      padding: 12px 0;
+    }
+    .chips button {
+      white-space: nowrap;
+      border-radius: 30px;
+    }
+    .chips button:not(.on) {
+      background: white;
+      border: 1px solid #ddd;
+    }
+    input,
+    select {
+      display: block;
+      width: 100%;
+      background: white;
+      border: 1px solid #cedacf;
+      margin: 7px 0 12px;
+    }
+    dialog {
+      width: min(440px, 94%);
+      margin: auto;
+      max-height: 90dvh;
+      padding: 22px;
+    }
+    dialog::backdrop {
+      background: #0b241db0;
+    }
+    .price {
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #ddd;
+      margin: 16px 0;
+    }
+    progress {
+      accent-color: #218652;
+      width: 100%;
+    }
+    #toast {
+      position: fixed;
+      bottom: 95px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 92%;
+      background: #162f26;
+      color: white;
+      border-radius: 16px;
+      padding: 14px;
+      z-index: 9;
+    }
+    #toast:empty,
+    #error:empty {
+      display: none;
+    }
+    #error {
+      color: #ab3221;
+    }
+    .tag {
+      border-radius: 12px;
+      background: #e5fac2;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    section {
+      max-width: 680px;
+      margin: auto;
+    }
+    a {
+      color: inherit;
+    }
+    small,
+    .muted {
+      color: #374f46;
+    }
+    button {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    button.dish {
+      white-space: normal;
+      text-align: left;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.45;
+    }
+    button.dish strong {
+      font-size: 19px;
+    }
+    .dish .row {
+      margin-top: 14px;
+    }
+    .hero {
+      background:
+        linear-gradient(90deg, #123f32 20%, #123f32ca 47%, transparent),
+        var(--hero, linear-gradient(105deg, #154534, #bd692d)) center/cover;
+    }
+    .shot {
+      display: block;
+      overflow: hidden;
+      background: linear-gradient(110deg, #e6e6dd 20%, #fff 40%, #e6e6dd 60%);
+      background-size: 240% 100%;
+      animation: shine 1.6s infinite;
+      border-radius: 14px;
+    }
+    .shot img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.22s;
+    }
+    .shot img.loaded {
+      opacity: 1;
+    }
+    .wide {
+      height: 100%;
+    }
+    .thumb {
+      width: 98px;
+      height: 90px;
+      float: right;
+      margin-left: 8px;
+    }
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+    }
+    .banner {
+      height: 180px;
+      margin: 16px 0;
+    }
+    .card button.cover {
+      height: 175px;
+    }
+    #preview {
+      overflow: auto;
+    }
+    #preview .thumb {
+      float: none;
+      margin: 0;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 650;
+      margin-top: 12px;
+    }
+    label input,
+    label select {
+      font: 400 16px system-ui;
+    }
+    #qty {
+      width: 66px;
+      text-align: center;
+    }
+    #sort {
+      width: auto;
+      font-size: 14px;
+    }
+    nav {
+      gap: 2px;
+      overflow: auto;
+      padding-inline: max(6px, calc(50% - 530px));
+    }
+    nav button {
+      font-size: clamp(11px, 3vw, 14px);
+    }
+    #toast {
+      position: sticky;
+      top: 67px;
+      transform: none;
+      left: auto;
+      bottom: auto;
+      padding: 7px 16px;
+      margin: auto;
+      max-width: 100%;
+      font-size: 14px;
+      border-radius: 0;
+      text-align: center;
+    }
+    #location button {
+      font-size: 13px;
+      padding: 6px;
+    }
+    header {
+      gap: 5px;
+    }
+    #account {
+      padding: 8px;
+    }
+    .logo {
+      font-size: 23px;
+    }
+    iframe {
+      width: 100%;
+      height: 230px;
+      border: 0;
+    }
+    details {
+      padding: 12px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .row + .row {
+      margin-top: 8px;
+    }
+    .row > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    section {
+      overflow-wrap: anywhere;
+    }
+    .hero h1 {
+      font-size: clamp(34px, 7vw, 56px);
+    }
+    @keyframes shine {
+      to {
+        background-position: -240% 0;
+      }
+    }
+    @media (max-width: 370px) {
+      .logo {
+        font-size: 19px;
+      }
+      header {
+        padding-inline: 8px;
+      }
+      #location button {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <script defer src="photos.js"></script>
+  <header>
+    <button class="logo" onclick="go(home())">bitepilot.</button
+    ><small id="location"></small><button id="account"></button>
+  </header>
+  <div id="toast" role="status"></div>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+  <dialog id="modal">
+    <div class="row">
+      <b id="title"></b
+      ><button onclick="modal.close()" aria-label="Close">✕</button>
+    </div>
+    <div id="bodybox"></div>
+    <p id="error" role="alert"></p>
+  </dialog>
+  <script>
+    const gateway =
+      "https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu-central-1.aws.neon.tech/";
+    let stripe = false;
+    async function service(payload) {
+      let res = await fetch(
+        gateway,
+        payload
+          ? {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(jwt ? { Authorization: "Bearer " + jwt } : {}),
+              },
+              body: JSON.stringify(payload),
+            }
+          : {},
+      );
+      let j = await res.json();
+      if (!res.ok) throw Error(j.message);
+      return j;
+    }
+    async function pay(id) {
+      try {
+        msg("Opening Stripe…");
+        jwt = (await auth("token")).token;
+        let { url } = await service({ id });
+        if (new URL(url).origin !== "https://checkout.stripe.com")
+          throw Error("Checkout unavailable");
+        location.assign(url);
+      } catch (e) {
+        msg(e.message);
+      }
+    }
+    async function init() {
+      let session = new URLSearchParams(location.search).get("session");
+      if (session) {
+        try {
+          await service({ session });
+          history.replaceState(null, "", location.pathname);
+          resume = "Orders";
+        } catch (e) {
+          msg(e.message);
+        }
+      }
+      if (localStorage.pilotSigned) sync(true);
+      try {
+        let j = await service();
+        stripe = j.enabled;
+        if (!role && !busy && !modal.open && !booting) {
+          data = j.catalog;
+          if (!$("search")?.matches(":focus")) render();
+        }
+      } catch {
+        if (!role && !booting)
+          msg("Showing sample menu. Sign in for live prices.");
+      }
+    }
+    const AUTH =
+        "https://ep-snowy-mouse-bg1lw6zo.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth",
+      API =
+        "https://ep-snowy-mouse-bg1lw6zo.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1/rpc/pilot",
+      catalog = {
+        role: null,
+        saved: null,
+        dishes: [
+          {
+            id: 1,
+            name: "Classic burger",
+            photo: null,
+            price: 899,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Grilled burger with house sauce",
+            restaurant_id: 1,
+          },
+          {
+            id: 2,
+            name: "Chicken biryani",
+            photo: null,
+            price: 1099,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Spiced rice and chicken",
+            restaurant_id: 2,
+          },
+          {
+            id: 3,
+            name: "Margherita",
+            photo: null,
+            price: 999,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Tomato and mozzarella",
+            restaurant_id: 3,
+          },
+          {
+            id: 4,
+            name: "Double smash",
+            photo: null,
+            price: 1250,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Two beef patties, cheddar and pickles",
+            restaurant_id: 1,
+          },
+          {
+            id: 5,
+            name: "Garlic bread",
+            photo: null,
+            price: 425,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Fresh parsley and olive oil",
+            restaurant_id: 3,
+          },
+          {
+            id: 6,
+            name: "Chana masala",
+            photo: null,
+            price: 850,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Chickpeas, ginger and cumin",
+            restaurant_id: 2,
+          },
+          {
+            id: 7,
+            name: "Funghi",
+            photo: null,
+            price: 1150,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Wild mushrooms and fresh thyme",
+            restaurant_id: 3,
+          },
+          {
+            id: 8,
+            name: "Diavola",
+            photo: null,
+            price: 1299,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Spicy salami, chilli and mozzarella",
+            restaurant_id: 3,
+          },
+          {
+            id: 9,
+            name: "Crispy chicken",
+            photo: null,
+            price: 1049,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Buttermilk chicken and slaw",
+            restaurant_id: 1,
+          },
+          {
+            id: 10,
+            name: "Skin-on fries",
+            photo: null,
+            price: 350,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Sea salt and rosemary",
+            restaurant_id: 1,
+          },
+          {
+            id: 11,
+            name: "Garlic naan",
+            photo: null,
+            price: 295,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Tandoor baked with coriander",
+            restaurant_id: 2,
+          },
+          {
+            id: 12,
+            name: "Butter chicken",
+            photo: null,
+            price: 1295,
+            menu_id: null,
+            calories: null,
+            allergens: null,
+            available: true,
+            category_id: null,
+            description: "Creamy tomato curry with basmati",
+            restaurant_id: 2,
+          },
+        ],
+        orders: null,
+        promos: [{ code: "WELCOME10", active: true, percent: 10 }],
+        riders: null,
+        created: null,
+        reviews: null,
+        restaurants: [
+          {
+            id: 1,
+            fee: 199,
+            name: "Flame & Bun",
+            open: true,
+            cuisine: "Burgers",
+            minimum: 1000,
+            approved: true,
+          },
+          {
+            id: 2,
+            fee: 199,
+            name: "Spice District",
+            open: true,
+            cuisine: "Indian",
+            minimum: 1000,
+            approved: true,
+          },
+          {
+            id: 3,
+            fee: 199,
+            name: "Little Napoli",
+            open: true,
+            cuisine: "Pizza",
+            minimum: 1000,
+            approved: true,
+          },
+        ],
+      };
+    const $ = (id) => document.getElementById(id),
+      esc = (x) =>
+        String(x ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;"),
+      gb = (x) => "£" + (x / 100).toFixed(2),
+      val = (id) => $(id).value.trim(),
+      btn = (label, act, c = "") =>
+        `<button type=button class="${c}" onclick="${act}">${label}</button>`,
+      input = (id, ph, v = "", attrs = "") =>
+        `<input id="${id}" aria-label="${ph}" placeholder="${ph}" value="${esc(v)}" ${attrs}>`,
+      row = (a, b) =>
+        `<div class="row wrap"><span>${a}</span><b>${b}</b></div>`;
+    let data = catalog,
+      role = null,
+      jwt = "",
+      page = "Explore",
+      filter = "All",
+      query = "",
+      cart = JSON.parse(localStorage.pilotCart || "[]"),
+      promo = "",
+      busy = false,
+      seq = 0,
+      timer,
+      key = crypto.randomUUID(),
+      resume = "",
+      last = 0;
+    const list = (n) => data[n] || [],
+      dish = (id) => list("dishes").find((x) => x.id === id),
+      rest = (id) => list("restaurants").find((x) => x.id === id),
+      home = () => (!role || role === "customer" ? "Explore" : "Orders"),
+      pics = [
+        "1568901346375-23c9450c58cd",
+        "1563379091339-03246963d7d3",
+        "1574071318508-1cdbab80d002",
+      ],
+      pic = (i) =>
+        "--pic:url(https://images.unsplash.com/photo-" +
+        pics[i - 1] +
+        "?w=900&fit=crop&q=80)";
+    function msg(m) {
+      if (modal.open) {
+        $("error").textContent = m;
+        return;
+      }
+      toast.textContent = m;
+      clearTimeout(timer);
+      timer = setTimeout(() => (toast.textContent = ""), 1800);
+    }
+    function pop(t, h) {
+      titleBox(t);
+      bodybox.innerHTML = h;
+      $("error").textContent = "";
+      modal.showModal();
+    }
+    function titleBox(t) {
+      $("title").textContent = t;
+    }
+    async function auth(path, body) {
+      let r = await fetch(AUTH + "/" + path, {
+        credentials: "include",
+        cache: "no-store",
+        ...(body
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }
+          : {}),
+      });
+      if (!r.ok)
+        throw Error(
+          "Sign-in failed. Check your credentials and allow session cookies.",
+        );
+      return r.json();
+    }
+    async function rpc(action = "read", args = {}) {
+      if (!jwt || Date.now() - last > 120000) {
+        jwt = (await auth("token")).token;
+        last = Date.now();
+      }
+      let r = await fetch(API, {
+          cache: "no-store",
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + jwt,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            p: { action, request: crypto.randomUUID(), ...args },
+          }),
+        }),
+        j = await r.json();
+      if (!r.ok || j.error) {
+        jwt = "";
+        throw Error(j.error || j.message);
+      }
+      let sub = JSON.parse(
+        atob(jwt.split(".")[1].replaceAll("-", "+").replaceAll("_", "/")),
+      ).sub;
+      if (!j.role || j.uid !== sub)
+        throw Error("Session changed. Please sign in again.");
+      return j;
+    }
+    function fill(r) {
+      $("email").value = r + "@bitepilot.example.com";
+      $("pass").value = "Pilot!2026test";
+    }
+    async function logout() {
+      if (busy) return;
+      busy = true;
+      seq++;
+      try {
+        await auth("sign-out", {});
+        jwt = "";
+        role = null;
+        localStorage.removeItem("pilotSigned");
+        clearFilter();
+        resume = "";
+        data = catalog;
+        promo = "";
+        modal.close();
+        go(home());
+        setTimeout(init, 0);
+      } catch (e) {
+        msg(e.message);
+      } finally {
+        busy = false;
+      }
+    }
+    async function send(a, args, after) {
+      if (busy) return;
+      busy = true;
+      seq++;
+      msg("Saving…");
+      try {
+        data = await rpc(a, args);
+        modal.close();
+        toast.textContent = "";
+        if (after) after();
+        else render();
+      } catch (e) {
+        msg(e.message);
+      } finally {
+        busy = false;
+      }
+    }
+    function adjust(i, n) {
+      cart[i].qty = Math.min(20, cart[i].qty + n);
+      if (!cart[i].qty) cart.splice(i, 1);
+      saveCart();
+    }
+    const stages = [
+      "Placed",
+      "Accepted",
+      "Preparing",
+      "Ready",
+      "Assigned",
+      "Picked up",
+      "Delivered",
+    ];
+    function review(id) {
+      pop(
+        "Review order #" + id,
+        "<select id=rating>" +
+          [5, 4, 3, 2, 1]
+            .map((n) => "<option value=" + n + ">" + n + " stars</option>")
+            .join("") +
+          "</select>" +
+          input("comment", "Your review", "", "maxlength=300") +
+          btn(
+            "Submit review",
+            "send('review',{id:" +
+              id +
+              ",rating:+val('rating'),comment:val('comment')})",
+            "cta",
+          ),
+      );
+    }
+    function manage() {
+      return list("restaurants")
+        .map(
+          (r) =>
+            "<h2>" +
+            esc(r.name) +
+            "</h2>" +
+            list("dishes")
+              .filter((d) => d.restaurant_id === r.id)
+              .map((d) =>
+                row(
+                  esc(d.name) +
+                    " · " +
+                    gb(d.price) +
+                    (d.available ? "" : " · Sold out"),
+                  btn("Edit", "edit(" + r.id + "," + d.id + ")"),
+                ),
+              )
+              .join("") +
+            btn("New dish", "edit(" + r.id + ")", "cta"),
+        )
+        .join("");
+    }
+    function approvals() {
+      return ["restaurants", "riders"]
+        .map((t) =>
+          list(t)
+            .map((x) =>
+              row(
+                esc(x.name || "Rider #" + x.id) +
+                  " · " +
+                  (x.approved ? "Approved" : "Paused"),
+                btn(
+                  x.approved ? "Pause" : "Approve",
+                  "send('approve',{id:" +
+                    x.id +
+                    ",type:'" +
+                    t.slice(0, -1) +
+                    "',value:" +
+                    !x.approved +
+                    "})",
+                ),
+              ),
+            )
+            .join(""),
+        )
+        .join("");
+    }
+    function promos() {
+      return (
+        list("promos")
+          .map((x) =>
+            row(
+              esc(x.code) + " · " + x.percent + "%",
+              btn(
+                x.active ? "Disable" : "Enable",
+                "send('promo',{code:'" +
+                  x.code +
+                  "',percent:" +
+                  x.percent +
+                  ",active:" +
+                  !x.active +
+                  "})",
+              ),
+            ),
+          )
+          .join("") + btn("New promotion", "newPromo()", "cta")
+      );
+    }
+    function newPromo() {
+      pop(
+        "Promotion",
+        input("promoName", "Code") +
+          input("percent", "Percentage", "", "type=number min=1 max=100") +
+          btn(
+            "Save promo",
+            "send('promo',{code:val('promoName'),percent:+val('percent'),active:true})",
+            "cta",
+          ),
+      );
+    }
+    let pending = null,
+      tip = 0,
+      postcode = localStorage.pilotPost || "",
+      sortBy = "Recommended",
+      booting = !!localStorage.pilotSigned;
+    function commitCart(items, reset = false) {
+      if (reset || !items.length) {
+        promo = "";
+        tip = 0;
+      }
+      cart = items;
+      localStorage.pilotCart = JSON.stringify(cart);
+      key = crypto.randomUUID();
+      modal.close();
+      render();
+    }
+    function saveCart() {
+      commitCart(cart);
+    }
+    function add(id) {
+      let qty = +val("qty"),
+        rid = dish(id).restaurant_id;
+      if (!Number.isInteger(qty) || qty < 1 || qty > 20)
+        return msg("Choose 1–20");
+      pending = [{ id, rid, qty, large: !!val("size"), note: val("note") }];
+      if (cart.length && cart[0].rid !== rid) return replacePrompt();
+      commitCart([...cart, ...pending]);
+      msg("Added to basket");
+    }
+    function replacePrompt() {
+      pop(
+        "Start a new basket?",
+        "<p>Replace your basket from " +
+          esc(rest(cart[0].rid)?.name) +
+          " with items from " +
+          esc(rest(pending[0].rid)?.name) +
+          "? Your current items, tip and promo will be removed.</p>" +
+          btn("Keep current basket", "modal.close()") +
+          btn("Replace basket", "commitCart(pending,true);go('Basket')", "cta"),
+      );
+    }
+    function photo(n, cls = "thumb") {
+      return (
+        '<span class="shot ' +
+        cls +
+        '"><img data-photo="' +
+        n +
+        '" alt="" ' +
+        (window.photos ? 'src="' + photos[n - 1] + '"' : "") +
+        " onload=\"this.classList.add('loaded')\"></span>"
+      );
+    }
+    window.addEventListener("photos", () => {
+      document
+        .querySelectorAll("[data-photo]")
+        .forEach((x) => (x.src = photos[x.dataset.photo - 1]));
+      document.documentElement.style.setProperty(
+        "--hero",
+        "url(" + photos[0] + ")",
+      );
+    });
+    function route() {
+      let h = location.hash.slice(1);
+      return /^restaurant\/\d+$/.test(h)
+        ? +h.split("/")[1]
+        : tabs().includes(h)
+          ? h
+          : home();
+    }
+    function tabs() {
+      return (
+        {
+          restaurant: ["Orders", "History", "Menu", "Reviews", "Earnings"],
+          admin: ["Orders", "Approvals", "Promos", "Reports", "Settings"],
+          rider: ["Orders", "History", "Earnings"],
+        }[role] || ["Explore", "Saved", "Orders", "Basket", "Profile"]
+      );
+    }
+    function go(p, replace = false) {
+      if (modal.open) modal.close();
+      if (typeof p === "number" && home() !== "Explore") p = home();
+      if (typeof p === "string" && !tabs().includes(p)) p = home();
+      const hash = "#" + (typeof p === "number" ? "restaurant/" + p : p);
+      if (location.hash !== hash)
+        history[replace ? "replaceState" : "pushState"](
+          { pilot: !replace },
+          "",
+          hash,
+        );
+      page = p;
+      render();
+      scrollTo(0, 0);
+    }
+    window.addEventListener("popstate", () => go(route(), true));
+    function backMenu() {
+      if (history.state?.pilot) history.back();
+      else go("Explore", true);
+    }
+    function savePlace(id) {
+      if (!role) return login(page, id);
+      send(list("saved").includes(id) ? "remove" : "save", { id });
+    }
+    function clearFilter() {
+      query = "";
+      filter = "All";
+      sortBy = "Recommended";
+    }
+    function apply() {
+      let attempt = val("code").toUpperCase(),
+        match = list("promos").find((x) => x.active && x.code === attempt);
+      if (!match) {
+        $("code").value = promo;
+        return msg(
+          "Invalid promo" + (promo ? " · " + promo + " still applied" : ""),
+        );
+      }
+      promo = match.code;
+      render();
+      msg(promo + " applied · " + match.percent + "% off food");
+    }
+    function totals() {
+      let r = rest(cart[0].rid),
+        s = cart.reduce(
+          (a, x) =>
+            a + ((dish(x.id)?.price || 0) + (x.large ? 200 : 0)) * x.qty,
+          0,
+        );
+      let active = list("promos").find((x) => x.active && x.code === promo);
+      if (!active) promo = "";
+      let v = Math.round((s * (active?.percent || 0)) / 100),
+        fee = data.service || 0;
+      return { r, s, v, fee, total: s - v + (r?.fee || 0) + fee + tip };
+    }
+    function basket() {
+      if (!cart.length)
+        return (
+          "<h2>Your basket is empty</h2>" +
+          btn("Explore restaurants", "go('Explore')")
+        );
+      let { r, s, v, total, fee } = totals();
+      return (
+        "<h2>Your basket</h2><div class=card><h3>" +
+        esc(r?.name) +
+        "</h3>" +
+        cart
+          .map(
+            (x, i) =>
+              row(
+                esc(dish(x.id)?.name || "Unavailable") +
+                  (x.large ? " · Large" : "") +
+                  "<br><small>" +
+                  esc(x.note) +
+                  "</small>",
+                gb(((dish(x.id)?.price || 0) + (x.large ? 200 : 0)) * x.qty) +
+                  " " +
+                  btn("−", "adjust(" + i + ",-1)") +
+                  " " +
+                  x.qty +
+                  " " +
+                  btn("+", "adjust(" + i + ",1)"),
+              ) + "<hr>",
+          )
+          .join("") +
+        '<div class="row wrap">' +
+        btn("Clear basket", "commitCart([])") +
+        btn("Add more", "go(" + cart[0].rid + ")") +
+        "</div><div class=row>" +
+        input("code", "Promo code", promo) +
+        btn("Apply", "apply()") +
+        "</div>" +
+        (promo
+          ? row(
+              "<strong class=tag>" + esc(promo) + " applied</strong>",
+              btn("Remove", "promo='';render()"),
+            )
+          : "") +
+        row("Subtotal", gb(s)) +
+        row("Discount", "−" + gb(v)) +
+        row("Delivery", gb(r?.fee || 0)) +
+        row("Service fee", gb(fee)) +
+        '<p>Rider tip</p><div class="row wrap">' +
+        [0, 100, 200, 300]
+          .map((n) =>
+            btn(
+              n ? gb(n) : "No tip",
+              "tip=" + n + ";render()",
+              tip === n ? "on" : "",
+            ),
+          )
+          .join("") +
+        "</div><hr>" +
+        row("Total", gb(total)) +
+        (!r?.approved || !r.open
+          ? "Restaurant unavailable"
+          : cart.some((x) => !dish(x.id)?.available)
+            ? "Remove unavailable items"
+            : s < r.minimum
+              ? "Add " + gb(r.minimum - s) + " to reach minimum"
+              : btn(
+                  "Checkout",
+                  role ? "checkout()" : "login('Basket')",
+                  "cta",
+                )) +
+        "</div>"
+      );
+    }
+
+    let pendingSave,
+      refreshing = false;
+    const label = (name, el) => `<label>${name}${el}</label>`,
+      field = (id, n, v = "", attr = "") => label(n, input(id, n, v, attr)),
+      select = (id, opts, value, attr = "") =>
+        `<select id="${id}" ${attr}>${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(k) === String(value) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    function login(dest = page, save = null) {
+      pendingSave = save;
+      resume = dest;
+      pop(
+        "Sign in",
+        `<p>Use fictional details in this pilot. Test logins are shared.</p><div class="row wrap">${["customer", "restaurant", "rider", "admin"].map((r) => btn(r, "fill('" + r + "')")).join("")}</div><form onsubmit="event.preventDefault();signIn()">${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password required")}<button class=cta>Sign in</button></form>${btn("Create customer account", "signup()")}`,
+      );
+      fill("customer");
+    }
+    function signup() {
+      pop(
+        "Create customer account",
+        `<form onsubmit="event.preventDefault();signIn(true)">${field("full", "Name", "", "required maxlength=60")}${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password minlength=8 required")}<small>8 characters minimum. Use test details only. Demo staff see order information.</small><button class=cta>Create account</button></form>`,
+      );
+    }
+    async function signIn(create = false) {
+      if (busy) return;
+      busy = true;
+      seq++;
+      msg(create ? "Creating account…" : "Signing in…");
+      try {
+        await auth(create ? "sign-up/email" : "sign-in/email", {
+          email: val("email"),
+          password: $("pass").value,
+          ...(create ? { name: val("full") } : {}),
+        });
+        jwt = "";
+        data = await rpc();
+        role = data.role;
+        localStorage.pilotSigned = "1";
+        booting = false;
+        clearFilter();
+        const id = pendingSave;
+        pendingSave = null;
+        if (role === "customer" && id) data = await rpc("save", { id });
+        go(role === "customer" && resume ? resume : home(), true);
+        if (id && role === "customer") msg("Restaurant saved");
+      } catch (e) {
+        msg(e.message);
+      } finally {
+        busy = false;
+      }
+    }
+    async function sync(first = false) {
+      if (
+        refreshing ||
+        busy ||
+        modal.open ||
+        document.hidden ||
+        (!first && !role)
+      )
+        return;
+      refreshing = true;
+      let n = ++seq;
+      try {
+        let j = await rpc();
+        if (n !== seq || modal.open) return;
+        let changed = JSON.stringify(data) !== JSON.stringify(j);
+        if (role && role !== j.role) {
+          clearFilter();
+          first = true;
+        }
+        data = j;
+        role = j.role;
+        booting = false;
+        if (first) go(resume || route(), true);
+        else if (
+          changed &&
+          !document.activeElement.matches("input,select,textarea")
+        )
+          render();
+      } catch (e) {
+        if (first || e.message.includes("paused")) {
+          booting = false;
+          role = null;
+          jwt = "";
+          data = catalog;
+          localStorage.removeItem("pilotSigned");
+          go("Explore", true);
+          msg(e.message);
+        } else msg("Updates paused · " + e.message);
+      } finally {
+        refreshing = false;
+      }
+    }
+    function render() {
+      if (booting) {
+        main.innerHTML = "<p>Restoring your account…</p>";
+        nav.innerHTML = "";
+        return;
+      }
+      account.textContent = role || "Sign in";
+      account.onclick = () =>
+        role
+          ? pop(
+              "Signed in as " + role,
+              "<p>" +
+                esc(data.profile?.email) +
+                "</p>" +
+                btn("Sign out", "logout()", "cta"),
+            )
+          : login();
+      $("location").innerHTML =
+        home() === "Explore"
+          ? btn(esc(postcode || "London · UK") + " ▾", "pickPost()")
+          : "London";
+      nav.innerHTML = tabs()
+        .map((t) =>
+          btn(
+            t +
+              (t === "Basket" ? " " + cart.reduce((a, b) => a + b.qty, 0) : ""),
+            "go('" + t + "')",
+            page === t ? "on" : "",
+          ),
+        )
+        .join("");
+      if (typeof page === "number") return menu(page);
+      if (!role && !["Explore", "Basket"].includes(page)) {
+        main.innerHTML =
+          "<h2>" +
+          esc(page) +
+          "</h2>" +
+          btn("Sign in to continue", "login()", "cta");
+        login();
+        return;
+      }
+      if (page === "Explore" || page === "Saved") {
+        main.innerHTML =
+          (page === "Explore"
+            ? `<div class=hero><b>LONDON EDIT</b><h1>Big bites.<br>Local spots.</h1><span>${list("promos").some((x) => x.code === "WELCOME10" && x.active) ? "Try <b>WELCOME10</b>" : "Explore local menus"}</span></div>` +
+              input(
+                "search",
+                "Search dishes or restaurants",
+                query,
+                'oninput="query=this.value;cards()" type=search',
+              ) +
+              "<div id=chips class=chips></div>" +
+              row(
+                "<small>Under £10 = at least one dish below £10</small>",
+                select(
+                  "sort",
+                  ["Recommended", "Fastest", "Delivery fee", "Rating"].map(
+                    (x) => [x, x],
+                  ),
+                  sortBy,
+                  'onchange="sortBy=this.value;cards()" aria-label="Sort"',
+                ),
+              )
+            : "<h2>Favourites</h2>") + "<div id=results></div>";
+        cards();
+        return;
+      }
+      const shop = list("restaurants")[0];
+      main.innerHTML =
+        "<section>" +
+        (role === "restaurant" && shop ? shopBar(shop) : "") +
+        (role === "rider" ? riderBar() : "") +
+        "<h2>" +
+        ({
+          Orders:
+            role === "customer"
+              ? "Your orders"
+              : role === "restaurant"
+                ? "Live orders"
+                : role === "rider"
+                  ? "Offers & trips"
+                  : "All orders",
+          History: "Delivery history",
+        }[page] || page) +
+        "</h2>" +
+        (
+          {
+            Basket: basket,
+            Menu: manage,
+            Approvals: approvals,
+            Promos: promos,
+            Reports: report,
+            Earnings: report,
+            Reviews: reviewsPage,
+            Profile: profile,
+            Settings: settings,
+          }[page] || orders
+        )() +
+        "</section>";
+    }
+    function pickPost() {
+      pop(
+        "Deliver to",
+        field("area", "UK postcode", postcode) +
+          btn("Use postcode", "usePost()", "cta") +
+          btn(
+            "Reset to London",
+            "postcode='';localStorage.removeItem('pilotPost');modal.close();render()",
+          ),
+      );
+    }
+    function usePost() {
+      let p = val("area").toUpperCase();
+      if (!/^[A-Z]{1,2}\d[\dA-Z]? ?\d[A-Z]{2}$/.test(p))
+        return msg("Enter a UK postcode");
+      postcode = p;
+      localStorage.pilotPost = p;
+      modal.close();
+      render();
+    }
+    const eta = (r) => (r.eta || 30) + (r.busy ? 15 : 0),
+      rating = (r) => {
+        let rr = list("reviews").filter((x) => x.rid === r.id);
+        return rr.length ? rr.reduce((s, x) => s + x.rating, 0) / rr.length : 0;
+      };
+    function statusLine(r) {
+      return `<span class=tag>${r.open ? (r.busy ? "Busy" : "Open") : "Closed"}</span> ${r.open ? eta(r) + "–" + (eta(r) + 10) + " min" : ""}`;
+    }
+    function resetSearch() {
+      clearFilter();
+      render();
+    }
+    function cards() {
+      let saved = page === "Saved";
+      if (!saved)
+        $("chips").innerHTML = [
+          "All",
+          ...new Set(list("restaurants").map((r) => r.cuisine)),
+          "Under £10",
+        ]
+          .map((f) =>
+            btn(
+              esc(f),
+              "filter=decodeURIComponent('" +
+                encodeURIComponent(f).replaceAll("'", "%27") +
+                "');cards()",
+              filter === f ? "on" : "",
+            ),
+          )
+          .join("");
+      let rs = list("restaurants").filter(
+        (r) =>
+          r.approved &&
+          (saved
+            ? list("saved").includes(r.id)
+            : list("dishes").some(
+                (d) =>
+                  d.available &&
+                  d.restaurant_id === r.id &&
+                  (filter === "All" ||
+                    filter === r.cuisine ||
+                    (filter === "Under £10" && d.price < 1000)) &&
+                  [r.name, r.cuisine, d.name, d.description, d.diet]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(query.toLowerCase()),
+              )),
+      );
+      if (!saved)
+        rs.sort((a, b) =>
+          sortBy === "Fastest"
+            ? eta(a) - eta(b)
+            : sortBy === "Delivery fee"
+              ? a.fee - b.fee
+              : sortBy === "Rating"
+                ? rating(b) - rating(a)
+                : a.id - b.id,
+        );
+      $("results").innerHTML =
+        (!rs.length
+          ? "<h3>" +
+            (saved ? "No saved restaurants" : "No matches") +
+            "</h3>" +
+            btn(
+              saved ? "Explore restaurants" : "Reset search",
+              saved ? "go('Explore')" : "resetSearch()",
+            )
+          : saved
+            ? ""
+            : "<h2>Near you in " + esc(postcode || "London") + "</h2>") +
+        "<div class=grid>" +
+        rs
+          .map(
+            (r) =>
+              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${photo(r.id, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${gb(r.fee)} delivery · ${gb(r.minimum)} min</small></p>${row(rating(r) ? "★ " + rating(r).toFixed(1) : "New", btn("View menu →", "go(" + r.id + ")"))}</article>`,
+          )
+          .join("") +
+        "</div><small>Public pilot · Sample photos and times. Use fictional details.</small>";
+    }
+    function info(d) {
+      return `<small>${esc(d.diet || "Diet unconfirmed")} · ${d.calories ? d.calories + " kcal" : "Calories unknown"}<br>Allergens · ${esc(d.allergens || "Ask kitchen")}</small>`;
+    }
+    function menu(id) {
+      let r = rest(id);
+      if (!r) {
+        main.innerHTML =
+          btn("← Explore", "go('Explore')") + "<p>Menu unavailable.</p>";
+        return;
+      }
+      let ds = list("dishes").filter(
+        (d) => d.restaurant_id === id && d.available,
+      );
+      main.innerHTML =
+        row(btn("← Back", "backMenu()"), btn("Share menu", "shareMenu()")) +
+        photo(id, "banner") +
+        `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${gb(r.fee)} delivery</p><small>Illustrative menu. Dietary and calorie data are samples. Confirm allergies with the kitchen.</small>` +
+        [...new Set(ds.map((d) => d.section))]
+          .map(
+            (c) =>
+              `<h2>${esc(c || "Menu")}</h2><div class=grid>` +
+              ds
+                .filter((d) => d.section === c)
+                .map(
+                  (d) =>
+                    `<button class="card dish" onclick="choose(${d.id})">${photo(+d.photo || id)}<strong>${esc(d.name)}</strong><p>${esc(d.description)}</p>${info(d)}<span class=row><b>${gb(d.price)}</b><span class=tag>Add +</span></span></button>`,
+                )
+                .join("") +
+              "</div>",
+          )
+          .join("") +
+        "<h2>Reviews</h2>" +
+        reviewsPage(id);
+    }
+    async function shareMenu() {
+      try {
+        if (navigator.share) await navigator.share({ url: location.href });
+        else {
+          await navigator.clipboard.writeText(location.href);
+          msg("Menu link copied");
+        }
+      } catch {
+        pop(
+          "Copy menu link",
+          input("link", "Menu link", location.href, "readonly"),
+        );
+      }
+    }
+    function choose(id) {
+      let d = dish(id);
+      pop(
+        d.name,
+        "<p>" +
+          esc(d.description) +
+          "</p>" +
+          info(d) +
+          label(
+            "Portion",
+            select("size", [
+              ["", "Regular · " + gb(d.price)],
+              ["large", "Large · +£2"],
+            ]),
+          ) +
+          input("note", "Kitchen note", "", "maxlength=100") +
+          row(
+            "Quantity",
+            "<span class=row>" +
+              btn("−", "$('qty').stepDown()") +
+              input("qty", "Quantity", 1, "type=number min=1 max=20") +
+              btn("+", "$('qty').stepUp()") +
+              "</span>",
+          ) +
+          (rest(d.restaurant_id)?.open
+            ? btn("Add to basket", "add(" + id + ")", "cta")
+            : "Closed"),
+      );
+    }
+
+    function profile() {
+      return (
+        `<div class=card>${field("full", "Name", data.profile.name)}${field("phone", "Phone", data.profile.phone)}${btn("Save profile", "send('profile',{name:val('full'),phone:val('phone')})")}</div><h3>Saved addresses</h3>` +
+        list("addresses")
+          .map((x) =>
+            row(
+              esc(x.address + ", " + x.postcode),
+              btn("Remove", "send('forget',{id:" + x.id + "})"),
+            ),
+          )
+          .join("") +
+        btn(
+          "Add address",
+          "pop('New test address',addressFields()+btn('Save address',\"saveAddress()\",'cta'))".replace(
+            '"saveAddress()"',
+            "'saveAddress()'",
+          ),
+          "cta",
+        ) +
+        btn("Sign out", "logout()")
+      );
+    }
+    function addressFields() {
+      return (
+        field("street", "Street and town", "", "maxlength=150") +
+        field("postcode", "UK postcode", postcode)
+      );
+    }
+    function saveAddress() {
+      send("address", { address: val("street"), postcode: val("postcode") });
+    }
+    function loadAddress() {
+      let a = list("addresses").find((x) => x.id === +val("book"));
+      $("street").value = a?.address || "";
+      $("postcode").value = a?.postcode || postcode;
+    }
+    function checkout() {
+      let { total } = totals();
+      pop(
+        "Checkout · " + gb(total),
+        "<p>Enter fictional details only.</p>" +
+          (list("addresses").length
+            ? label(
+                "Saved address",
+                select(
+                  "book",
+                  [
+                    ["", "New address"],
+                    ...list("addresses").map((x) => [
+                      x.id,
+                      x.address + " " + x.postcode,
+                    ]),
+                  ],
+                  "",
+                  'onchange="loadAddress()"',
+                ),
+              )
+            : "") +
+          addressFields() +
+          field(
+            "later",
+            "Deliver later · optional",
+            "",
+            "type=datetime-local",
+          ) +
+          "<small>Leave blank for ASAP or schedule 30 minutes to 7 days ahead, in your local time.</small>" +
+          label(
+            "Payment",
+            `<select id=method><option>Cash on delivery</option><option ${stripe ? "" : "disabled"} value=Stripe>Stripe test card ${stripe ? "" : "· unavailable"}</option></select>`,
+          ) +
+          btn("Place order · " + gb(total), "place()", "cta"),
+      );
+    }
+    function place() {
+      let { r, total } = totals(),
+        method = val("method"),
+        scheduled = val("later") ? new Date(val("later")).toISOString() : null;
+      send(
+        "order",
+        {
+          method,
+          id: r.id,
+          tip,
+          scheduled,
+          total,
+          address: val("street"),
+          postcode: val("postcode"),
+          items: cart,
+          key,
+          code: promo,
+        },
+        () => {
+          commitCart([]);
+          go("Orders");
+          if (method === "Stripe") pay(data.created);
+          else msg("Order #" + data.created + " placed");
+        },
+      );
+    }
+    const orderBy = (id) => list("orders").find((o) => o.id === id),
+      time = (t) =>
+        new Date(t).toLocaleString("en-GB", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+    function reorder(id) {
+      let o = orderBy(id);
+      if (!rest(o.rid)?.open || o.items.some((x) => !dish(x.id)?.available))
+        return msg("Menu changed · check availability");
+      pending = o.items.map((x) => ({
+        id: x.id,
+        rid: o.rid,
+        qty: x.qty,
+        large: x.options.large,
+        note: x.options.note || "",
+      }));
+      if (cart.length) return replacePrompt();
+      commitCart(pending, true);
+      go("Basket");
+    }
+    function tracking(o) {
+      const pos = [
+          [51.559, 0.069],
+          [51.577, 0.066],
+          [51.586, 0.089],
+          [51.576, 0.045],
+          [51.575, 0.029],
+        ],
+        xy = pos[o.rid - 1] || pos[0];
+      const pin = o.status === "Picked up" ? [51.573, 0.075] : xy;
+      return `<details ontoggle="if(this.open&&!this.querySelector('iframe').src)this.querySelector('iframe').src=this.dataset.url" data-url="https://www.openstreetmap.org/export/embed.html?bbox=0.015,51.54,0.115,51.61&amp;layer=mapnik&amp;marker=${pin.join(",")}"><summary>Tracking map · sample location</summary><iframe title="Illustrative London route" referrerpolicy=no-referrer></iframe><small>Illustrative position based on order stage. No rider GPS.</small></details>`;
+    }
+    function orders() {
+      let all = list("orders"),
+        past = (o) => ["Cancelled", "Delivered"].includes(o.status),
+        rows = all.filter(
+          (o) =>
+            ["customer", "admin"].includes(role) ||
+            past(o) === (page === "History"),
+        );
+      return (
+        "<p class=muted>Updates every 6 seconds</p>" +
+        (rows
+          .map((o) => {
+            let s = o.status,
+              i = stages.indexOf(s),
+              next = stages[i + 1],
+              step = (n, t = n) =>
+                btn(
+                  t,
+                  "send('step',{id:" + o.id + ",next:'" + n + "'})",
+                  "cta",
+                );
+            let restaurant = role === "restaurant",
+              customer = role === "customer",
+              admin = role === "admin",
+              rider = role === "rider";
+            return `<article class=card>${row("#" + o.id + " · " + esc(o.shop), "<span class=tag>" + esc(s) + "</span>")}<small>${time(o.date)}</small>${o.scheduled ? "<p>Scheduled for " + time(o.scheduled) + "</p>" : ""}<p>${esc(o.address)}</p>${i >= 0 ? "<progress max=7 value=" + (i + 1) + "></progress>" : ""}
+ ${!past(o) && o.eta ? "<p>ETA · " + time(o.eta) + (Date.parse(o.eta) < Date.now() ? " · Running late" : "") + "</p>" : ""}
+ ${customer && !past(o) ? (o.rider ? row(photo(10, "avatar"), esc(o.rider)) : "<p>Waiting for a rider</p>") + tracking(o) : ""}
+ ${o.pin ? "<p class=tag>" + (restaurant ? "Pickup" : "Delivery") + " code · " + o.pin + "</p>" : ""}
+ ${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + " " + esc(x.options.note), gb(x.price * x.qty))).join("")}<hr>
+ <small>Delivery ${gb(o.shipping)} · Service ${gb(o.service)} · Tip ${gb(o.tip)} · Discount ${gb(o.discount)}</small>
+ ${row(o.method + " · " + o.payment, gb(o.total))}
+ ${customer && s === "Awaiting payment" ? btn("Pay with Stripe", "pay(" + o.id + ")", "cta") : ""}
+ ${restaurant && i === 0 ? btn("Accept order", "prep(" + o.id + ")", "cta") + step("Cancelled", "Reject order") : restaurant && i > 0 && i < 3 ? step(next, i === 1 ? "Start preparing" : "Ready for pickup") : ""}
+ ${admin && i >= 0 && i <= 3 ? step("Cancelled", "Cancel order") : ""}
+ ${admin && o.payment === "Collected" ? btn("Record cash refund", "refund(" + o.id + ")") : ""}
+ ${admin && [4, 5].includes(i) ? btn("Reset confirmation codes", "send('resetcodes',{id:" + o.id + "})") : ""}
+ ${rider && !past(o) ? "<p>Pick up · " + esc(o.pickup) + '</p><a target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(i === 5 ? o.address : o.pickup) + '">Navigate to ' + (i === 5 ? "customer" : "restaurant") + " ↗</a>" : ""}
+ ${rider && i === 3 ? step(next, "Accept offer · " + gb(350 + o.tip)) + btn("Reject offer", "send('pass',{id:" + o.id + "})") : rider && [4, 5].includes(i) ? btn(i === 4 ? "Confirm pickup" : o.method === "Cash" ? "Cash collected · Deliver" : "Confirm delivery", "confirmTrip(" + o.id + ")", "cta") : ""}
+ ${customer && i === 6 ? (o.review ? "<p>Reviewed · " + o.review.rating + " stars · " + esc(o.review.comment) + "</p>" + (o.review.reply ? "<p>Restaurant · " + esc(o.review.reply) + "</p>" : "") : btn("Leave review", "review(" + o.id + ")", "cta")) : ""}
+ ${customer && past(o) ? btn("Reorder", "reorder(" + o.id + ")") : ""}</article>`;
+          })
+          .join("") || "No orders here yet.") +
+        (role === "restaurant" && page === "Orders"
+          ? btn(
+              "View history (" + all.filter(past).length + ")",
+              "go('History')",
+            )
+          : "")
+      );
+    }
+    function prep(id) {
+      pop(
+        "Accept order #" + id,
+        field("mins", "Prep time in minutes", 20, "type=number min=5 max=90") +
+          btn(
+            "Confirm acceptance",
+            "send('step',{id:" + id + ",next:'Accepted',prep:+val('mins')})",
+            "cta",
+          ),
+      );
+    }
+    function confirmTrip(id) {
+      let pickup = orderBy(id).status === "Assigned";
+      pop(
+        pickup ? "Restaurant handover" : "Customer handover",
+        field(
+          "pin",
+          pickup ? "Pickup code from kitchen" : "Delivery code from customer",
+          "",
+          "maxlength=6 autocomplete=off",
+        ) +
+          btn(
+            "Confirm code",
+            "send('step',{id:" +
+              id +
+              ",next:'" +
+              (pickup ? "Picked up" : "Delivered") +
+              "',pin:val('pin')})",
+            "cta",
+          ),
+      );
+    }
+    function refund(id) {
+      pop(
+        "Record a cash refund",
+        "<p>Only confirm after returning " +
+          gb(orderBy(id).total) +
+          " in cash. This records the refund without moving money.</p>" +
+          btn("Cash returned", "send('refund',{id:" + id + "})", "cta"),
+      );
+    }
+    function shopBar(r) {
+      return `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + '<div class="row wrap">' + btn(r.open ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.open},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.open},busy:${!r.busy}})`) + "</div>" : "Pending approval"}</div>`;
+    }
+    function riderBar() {
+      let r = list("riders")[0];
+      return r?.approved
+        ? row(
+            r.online ? "Online" : "Offline",
+            btn(
+              r.online ? "Go offline" : "Go online",
+              `send('online',{value:${!r.online}})`,
+            ),
+          )
+        : "Awaiting approval";
+    }
+    function edit(id, n) {
+      let d = dish(n) || {};
+      pop(
+        "Menu item",
+        field("namebox", "Dish name", d.name) +
+          field("desc", "Description", d.description) +
+          field(
+            "price",
+            "Price in GBP",
+            n ? d.price / 100 : "",
+            "type=number step=.01",
+          ) +
+          field("section", "Category", d.section || "Mains") +
+          label(
+            "Menu photo",
+            select(
+              "picture",
+              [
+                "Burger",
+                "Curry",
+                "Margherita",
+                "Sushi",
+                "Salad",
+                "Fries",
+                "Samosas",
+                "Bowl",
+                "Pizza",
+              ].map((x, i) => [i + 1, x]),
+              d.photo || id,
+              "onchange=\"$('preview').innerHTML=photo(+this.value)\"",
+            ),
+          ) +
+          "<div id=preview>" +
+          photo(+d.photo || id) +
+          "</div>" +
+          field("diet", "Diet", d.diet) +
+          field("allergens", "Allergens", d.allergens) +
+          field("cal", "Calories", d.calories, "type=number min=0") +
+          label(
+            "Availability",
+            select(
+              "avail",
+              [
+                ["yes", "Available"],
+                ["no", "Sold out"],
+              ],
+              d.available === false ? "no" : "yes",
+            ),
+          ) +
+          btn("Save dish", "saveDish(" + id + "," + n + ")", "cta"),
+      );
+    }
+    function saveDish(id, n) {
+      send("dish", {
+        id,
+        dish: n,
+        name: val("namebox"),
+        price: Math.round(val("price") * 100),
+        description: val("desc"),
+        available: val("avail") === "yes",
+        section: val("section"),
+        photo: +val("picture"),
+        diet: val("diet"),
+        allergens: val("allergens"),
+        calories: +val("cal") || null,
+      });
+    }
+    function reviewsPage(id) {
+      return (
+        list("reviews")
+          .filter((x) => !id || x.rid === id)
+          .map(
+            (x) =>
+              `<article class=card>★ ${x.rating} · ${esc(x.comment)}${x.reply ? "<p>Reply · " + esc(x.reply) + "</p>" : ""}${role === "restaurant" ? btn("Reply", "replyTo(" + x.order + ")") : ""}</article>`,
+          )
+          .join("") || "No reviews yet"
+      );
+    }
+    function replyTo(id) {
+      pop(
+        "Review #" + id,
+        field("reply", "Public reply") +
+          btn(
+            "Publish reply",
+            "send('reply',{id:" + id + ",reply:val('reply')})",
+            "cta",
+          ),
+      );
+    }
+    function report() {
+      let done = list("orders").filter((o) => o.status === "Delivered"),
+        sum = (f) => gb(done.reduce((s, o) => s + f(o), 0)),
+        net = (o) =>
+          o.payment === "Refund recorded"
+            ? 0
+            : Math.round(
+                ((o.total - o.shipping - o.tip - o.service) * (100 - o.rate)) /
+                  100,
+              );
+      return (
+        row("Completed deliveries", done.length) +
+        (role === "admin"
+          ? row(
+              "Cash collected",
+              sum((o) => (o.payment === "Collected" ? o.total : 0)),
+            ) +
+            row(
+              "Refunds recorded",
+              sum((o) => (o.payment === "Refund recorded" ? o.total : 0)),
+            ) +
+            row(
+              "Stripe test",
+              sum((o) => (o.method === "Stripe" ? o.total : 0)),
+            ) +
+            row(
+              "Discounts",
+              sum((o) => o.discount),
+            ) +
+            row(
+              "Cancelled",
+              list("orders").filter((o) => o.status === "Cancelled").length,
+            )
+          : role === "rider"
+            ? row(
+                "Estimated earnings",
+                sum((o) => 350 + o.tip),
+              ) + "<p>£3.50 per trip plus tips</p>"
+            : row("Estimated payout", sum(net)) +
+              "<small>Food less discounts, commission and refunds. No payouts sent.</small>") +
+        done
+          .map(
+            (o) =>
+              "<hr>" +
+              row(
+                "#" + o.id + " · " + time(o.completed || o.date),
+                role === "rider"
+                  ? gb(350 + o.tip)
+                  : role === "restaurant"
+                    ? gb(net(o))
+                    : gb(o.total),
+              ) +
+              "<small>" +
+              esc(o.shop) +
+              (role === "rider"
+                ? " · Tip " + gb(o.tip)
+                : role === "restaurant"
+                  ? " · " + o.rate + "% commission"
+                  : " · " + esc(o.payment)) +
+              "</small>",
+          )
+          .join("")
+      );
+    }
+    function settings() {
+      let r = list("restaurants")[0];
+      return (
+        "<div class=card>" +
+        field("ship", "Delivery fee (£)", r.fee / 100, "type=number step=.01") +
+        field(
+          "service",
+          "Service fee (£)",
+          data.service / 100,
+          "type=number step=.01",
+        ) +
+        field("rate", "Commission (%)", r.rate, "type=number") +
+        btn(
+          "Save for all restaurants",
+          "send('settings',{fee:Math.round(100*val('ship')),service:Math.round(100*val('service')),rate:+val('rate')},()=>{render();msg('Settings saved')})",
+          "cta",
+        ) +
+        "</div><h3>Users</h3>" +
+        list("people")
+          .map((x) =>
+            row(
+              esc(x.name) + " · " + x.role,
+              x.role === "customer" && !x.demo
+                ? btn(
+                    x.enabled ? "Pause" : "Enable",
+                    `send('user',{uid:'${x.uid}',value:${!x.enabled}})`,
+                  )
+                : x.enabled
+                  ? "Active"
+                  : "Paused",
+            ),
+          )
+          .join("")
+      );
+    }
+
+    page = route();
+    render();
+    init();
+    setInterval(() => sync(), 6000);
+    if ("serviceWorker" in navigator)
+      navigator.serviceWorker
+        .register("./sw.js")
+        .catch(() => console.warn("Offline mode unavailable"));
+  </script>
+</html>
