@@ -486,7 +486,111 @@
         background: white;
       }
     }
+    .note {
+      display: block;
+      margin: 4px 0;
+      font-style: italic;
+    }
+    .shut {
+      background: #ffe0d6;
+      color: #872909;
+    }
+    nav button {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      font-size: clamp(10px, 2.7vw, 13px);
+      border-radius: 17px;
+      transition:
+        color 0.18s,
+        background 0.18s,
+        transform 0.18s;
+    }
+    nav svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    nav .on svg {
+      animation: popIcon 0.32s ease-out;
+      color: #cefa79;
+    }
+    nav button:active {
+      transform: scale(0.91);
+    }
+    .hero {
+      isolation: isolate;
+      position: relative;
+      overflow: hidden;
+      background: #123f32;
+    }
+    .street,
+    .hero:before {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      object-position: 65% 55%;
+      animation: pan 14s alternate infinite ease-in-out;
+    }
+    .hero:before {
+      content: "";
+      background: linear-gradient(
+        90deg,
+        #0b352bec,
+        #103e32ae 44%,
+        transparent 85%
+      );
+      z-index: -1;
+      animation: none;
+    }
+    .hero h1 {
+      animation: lift 0.48s ease-out;
+    }
+    dialog[open] {
+      animation: lift 0.2s ease-out;
+    }
+    dialog[open]::backdrop {
+      animation: fade 0.2s ease-out;
+    }
+    @keyframes lift {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+      }
+    }
+    @keyframes fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes pan {
+      to {
+        transform: scale(1.065);
+      }
+    }
+    @keyframes popIcon {
+      50% {
+        transform: translateY(-3px) scale(1.12);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
+  <script defer src="london.js"></script>
   <script defer src="meals.js"></script>
   <script defer src="photos.js"></script>
   <header>
@@ -1008,6 +1112,7 @@
         await auth("sign-out", {});
         jwt = "";
         role = null;
+        postcode = localStorage.pilotPost || "";
         localStorage.removeItem("pilotSigned");
         clearFilter();
         resume = "";
@@ -1029,6 +1134,11 @@
       msg("Saving…");
       try {
         data = await rpc(a, args);
+        if (a === "address") {
+          let x = list("addresses")[0];
+          if (x) destination(x.postcode, x.id);
+        }
+        if (a === "forget") restoreAddress();
         modal.close();
         toast.textContent = "";
         if (after) after();
@@ -1175,6 +1285,8 @@
       commitCart(cart);
     }
     function add(id) {
+      if (!postcode || blocked(rest(dish(id).restaurant_id)))
+        return msg("Check availability and postcode");
       let qty = +val("qty"),
         rid = dish(id).restaurant_id;
       if (!Number.isInteger(qty) || qty < 1 || qty > 20)
@@ -1220,7 +1332,22 @@
         cls +
         '"><img data-photo="' +
         n +
-        '" alt="" ' +
+        '" alt="' +
+        esc(
+          [
+            "Burger",
+            "Curry",
+            "Pizza",
+            "Sushi",
+            "Salad",
+            "Fries",
+            "Samosas",
+            "Bowl",
+            "Pizza",
+            "Rider portrait",
+          ][n - 1] || "Menu photo",
+        ) +
+        '" ' +
         (window.photos ? 'src="' + photos[n - 1] + '"' : "") +
         " onload=\"this.classList.add('loaded')\"></span>"
       );
@@ -1229,10 +1356,6 @@
       document
         .querySelectorAll("[data-photo]")
         .forEach((x) => (x.src = photos[x.dataset.photo - 1]));
-      document.documentElement.style.setProperty(
-        "--hero",
-        "url(" + photos[0] + ")",
-      );
     });
     function route() {
       let h = location.hash.slice(1);
@@ -1328,10 +1451,7 @@
               row(
                 esc(dish(x.id)?.name || "Unavailable") +
                   (x.large ? " · Large" : "") +
-                  "<br><small>" +
-                  extraLabel(optionsFor(x)) +
-                  esc(x.note) +
-                  "</small>",
+                  detailsFor(optionsFor(x), x.note),
                 gb(price(x) * x.qty) +
                   " " +
                   btn("−", "adjust(" + i + ",-1)") +
@@ -1371,8 +1491,11 @@
           postcode ? "Total" : "Estimated total",
           total == null ? "Change postcode" : gb(total),
         ) +
-        (!r?.approved || !(r.manual ?? r.open)
-          ? "Restaurant unavailable"
+        (blocked(r) || !postcode
+          ? "<p>" +
+            esc(reason(r) || "Choose a delivery postcode") +
+            "</p>" +
+            btn("Change postcode", "pickPost()")
           : cart.some((x) => !dish(x.id)?.available)
             ? "Remove unavailable items"
             : s < r.minimum
@@ -1421,6 +1544,7 @@
         jwt = "";
         data = await rpc();
         role = data.role;
+        restoreAddress();
         localStorage.pilotSigned = "1";
         booting = false;
         clearFilter();
@@ -1456,6 +1580,7 @@
         }
         data = j;
         role = j.role;
+        if (first) restoreAddress();
         booting = false;
         if (first) go(resume || route(), true);
         else if (
@@ -1498,9 +1623,10 @@
         .concat(role ? ["Inbox"] : [])
         .map((t) =>
           btn(
-            (t === "Inbox" && list("alerts").some((n) => !n.read)
-              ? "Inbox •"
-              : t) +
+            navIcon(t) +
+              (t === "Inbox" && list("alerts").some((n) => !n.read)
+                ? "Inbox •"
+                : t) +
               (t === "Basket" ? " " + cart.reduce((a, b) => a + b.qty, 0) : ""),
             "go('" + t + "')",
             page === t ? "on" : "",
@@ -1520,7 +1646,7 @@
       if (page === "Explore" || page === "Saved") {
         main.innerHTML =
           (page === "Explore"
-            ? `<div class=hero><b>LONDON EDIT</b><h1>Big bites.<br>Local spots.</h1><span>${list("promos").some((x) => x.code === "WELCOME10" && x.active) ? "Try <b>WELCOME10</b>" : "Explore local menus"}</span></div>` +
+            ? `<div class=hero><img class=street alt="A delivery bicycle outside a green London café" ${window.londonHero ? 'src="' + window.londonHero + '"' : ""}><b>LONDON EDIT</b><h1>Big bites.<br>Local spots.</h1><span>${list("promos").some((x) => x.code === "WELCOME10" && x.active) ? "Try <b>WELCOME10</b>" : "Explore local menus"}</span></div>` +
               input(
                 "search",
                 "Search dishes or restaurants",
@@ -1589,18 +1715,14 @@
         "Deliver to",
         field("area", "UK postcode", postcode) +
           btn("Use postcode", "usePost()", "cta") +
-          btn(
-            "Reset to London",
-            "postcode='';localStorage.removeItem('pilotPost');modal.close();render()",
-          ),
+          btn("Reset to London", "destination('');modal.close();render()"),
       );
     }
     function usePost() {
       let p = val("area").toUpperCase();
       if (!/^[A-Z]{1,2}\d[\dA-Z]? ?\d[A-Z]{2}$/.test(p))
         return msg("Enter a UK postcode");
-      postcode = p;
-      localStorage.pilotPost = p;
+      destination(p);
       modal.close();
       render();
     }
@@ -1610,6 +1732,7 @@
         return rr.length ? rr.reduce((s, x) => s + x.rating, 0) / rr.length : 0;
       };
     function statusLine(r) {
+      if (blocked(r)) return `<span class="tag shut">${esc(reason(r))}</span>`;
       return `<span class=tag>${r.open ? (r.busy ? "Busy" : "Open") : "Closed"}</span> ${r.open ? eta(r) + "–" + (eta(r) + 10) + " min" : ""}`;
     }
     function resetSearch() {
@@ -1665,12 +1788,12 @@
             )
           : saved
             ? ""
-            : "<h2>Near you in " + esc(postcode || "London") + "</h2>") +
+            : "<h2>Restaurants · " + esc(postcode || "London") + "</h2>") +
         "<div class=grid>" +
         rs
           .map(
             (r) =>
-              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${cover(r, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${rate(r).text} delivery · ${gb(r.minimum)} min</small></p>${row(rating(r) ? "★ " + rating(r).toFixed(1) : "New", btn("View menu →", "go(" + r.id + ")"))}</article>`,
+              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${cover(r, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${rate(r).text} delivery · ${gb(r.minimum)} min</small></p>${row(score(r), btn("View menu →", "go(" + r.id + ")"))}</article>`,
           )
           .join("") +
         "</div><small>Public pilot · Sample photos and times. Use fictional details.</small>";
@@ -1701,16 +1824,21 @@
                 .filter((d) => d.section === c)
                 .map(
                   (d) =>
-                    `<button class="card dish" onclick="choose(${d.id})">${tile(d.tile)}<strong>${esc(d.name)}</strong><p>${esc(d.description)}</p>${info(d)}<span class=row><b>${gb(d.price)}</b><span class=tag>Add +</span></span></button>`,
+                    `<button class="card dish" ${blocked(r) ? "disabled" : ""} onclick="choose(${d.id})">${tile(d.tile)}<strong>${esc(d.name)}</strong><p>${esc(d.description)}</p>${info(d)}<span class=row><b>${gb(d.price)}</b><span class=tag>${esc(reason(r) || "Add +")}</span></span></button>`,
                 )
                 .join("") +
               "</div>",
           )
           .join("") +
-        "<h2>Reviews</h2>" +
+        "<h2>Reviews · " +
+        score(r) +
+        "</h2>" +
         reviewsPage(id);
     }
     function choose(id) {
+      checkDish(id);
+    }
+    function showOptions(id) {
       let d = dish(id);
       pop(
         d.name,
@@ -1785,13 +1913,8 @@
     function saveAddress() {
       send("address", { address: val("street"), postcode: val("postcode") });
     }
-    function loadAddress() {
-      let a = list("addresses").find((x) => x.id === +val("book"));
-      $("street").value = a?.address || "";
-      $("postcode").value = a?.postcode || postcode;
-      refreshBill();
-    }
     function checkout() {
+      if (blocked(rest(cart[0].rid)) || !postcode) return pickPost();
       let { total } = totals();
       pop(
         "Checkout",
@@ -1808,7 +1931,7 @@
                       x.address + " " + x.postcode,
                     ]),
                   ],
-                  "",
+                  selectedAddress()?.id || "",
                   'onchange="loadAddress()"',
                 ),
               )
@@ -1827,8 +1950,23 @@
           ) +
           '<div id=bill></div><button id=submitOrder class=cta onclick="place()">Place order</button>',
       );
-      $("postcode").oninput = refreshBill;
-      refreshBill();
+      $("postcode").oninput = () => {
+        let p = val("postcode");
+        if (zoneFor(p)) {
+          destination(p);
+          if ($("book")) $("book").value = "";
+        }
+        refreshBill();
+      };
+      if ($("book")?.value) loadAddress();
+      else refreshBill();
+      modal.addEventListener(
+        "close",
+        () => {
+          if (page === "Basket") render();
+        },
+        { once: true },
+      );
     }
     function place() {
       let { r, total, shipping, fee } = totals(val("postcode")),
@@ -1864,6 +2002,7 @@
     const orderBy = (id) => list("orders").find((o) => o.id === id),
       time = (t) =>
         new Date(t).toLocaleString("en-GB", {
+          timeZone: "Europe/London",
           day: "numeric",
           month: "short",
           hour: "2-digit",
@@ -1871,7 +2010,11 @@
         });
     function reorder(id) {
       let o = orderBy(id);
-      if (!rest(o.rid)?.open || o.items.some((x) => !dish(x.id)?.available))
+      if (
+        !postcode ||
+        blocked(rest(o.rid)) ||
+        o.items.some((x) => !dish(x.id)?.available)
+      )
         return msg("Menu changed · check availability");
       pending = o.items.map((x) => ({
         id: x.id,
@@ -1881,6 +2024,8 @@
         extras: (x.options.extras || []).map((m) => m.id),
         note: x.options.note || "",
       }));
+      if (pending.some((x) => optionsFor(x).length !== x.extras.length))
+        return msg("Extras changed. Please review the menu.");
       if (cart.length) return replacePrompt();
       commitCart(pending, true);
       go("Basket");
@@ -1911,16 +2056,16 @@
               admin = role === "admin",
               rider = role === "rider";
             return `<article class=card>${row("#" + o.id + " · " + esc(o.shop), "<span class=tag>" + esc(s) + "</span>")}<small>${time(o.date)}</small>${o.scheduled ? "<p>Scheduled for " + time(o.scheduled) + "</p>" : ""}<p>${esc(o.address)}</p>${i >= 0 ? "<progress max=7 value=" + (i + 1) + "></progress>" : ""}
- ${!past(o) && o.eta ? "<p>ETA · " + time(o.eta) + (Date.parse(o.eta) < Date.now() ? " · Running late" : "") + "</p>" : ""}
+ ${!past(o) && o.eta ? "<p>ETA · " + time(o.eta) + " London" + (Date.parse(o.eta) < Date.now() ? " · Running late" : "") + "</p>" : ""}
  ${customer && !past(o) ? (o.rider ? row(photo(10, "avatar"), esc(o.rider)) : "<p>Waiting for a rider</p>") + tracking(o) : ""}
  ${o.pin ? "<p class=tag>" + (restaurant ? "Pickup" : "Delivery") + " code · " + o.pin + "</p>" : ""}
- ${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + " " + esc(x.options.note) + extraLabel(x.options.extras), gb(x.price * x.qty))).join("")}<hr>
+ ${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + detailsFor(x.options.extras, x.options.note), gb(x.price * x.qty))).join("")}<hr>
  <small>Delivery ${gb(o.shipping)} · Service ${gb(o.service)} · Tip ${gb(o.tip)} · Discount ${gb(o.discount)}</small>
  ${row(o.method + " · " + o.payment, gb(o.total))}${orderActions(o)}
  ${customer && s === "Awaiting payment" ? btn("Pay with Stripe", "pay(" + o.id + ")", "cta") : ""}
  ${restaurant && i === 0 ? btn("Accept order", "prep(" + o.id + ")", "cta") + step("Cancelled", "Reject order") : restaurant && i > 0 && i < 3 ? step(next, i === 1 ? "Start preparing" : "Ready for pickup") : ""}
  ${admin && i >= 0 && i <= 3 ? step("Cancelled", "Cancel order") : ""}
- ${admin && o.payment === "Collected" ? btn("Record cash refund", "refund(" + o.id + ")") : ""}
+ ${admin && !o.returned && !list("tickets").some((t) => t.order_id === o.id && t.kind === "Refund" && ["open", "Approved"].includes(t.status)) && o.payment === "Collected" ? btn("Record cash refund", "refund(" + o.id + ")") : ""}
  ${admin && [4, 5].includes(i) ? btn("Unlock attempts", "send('resetcodes',{id:" + o.id + "})") : ""}
  ${rider && !past(o) ? "<p>Pick up · " + esc(o.pickup) + '</p><a target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(i === 5 ? o.address : o.pickup) + '">Navigate to ' + (i === 5 ? "customer" : "restaurant") + " ↗</a>" : ""}
  ${rider && i === 3 ? step(next, "Accept offer · " + gb(350 + o.tip)) + btn("Reject offer", "send('pass',{id:" + o.id + "})") : rider && [4, 5].includes(i) ? btn(i === 4 ? "Confirm pickup" : o.method === "Cash" ? "Cash collected · Deliver" : "Confirm delivery", "confirmTrip(" + o.id + ")", "cta") : ""}
@@ -1978,7 +2123,10 @@
       );
     }
     function shopBar(r) {
-      return `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + btn("Hours & radius", "hours()") + '<div class="row wrap">' + btn(r.manual ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.manual},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.manual},busy:${!r.busy}})`) + "</div>" : "Pending approval"}</div>`;
+      return (
+        shopGuide(r) +
+        `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + btn("Hours & radius", "hours()") + '<div class="row wrap">' + btn(r.manual ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.manual},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.manual},busy:${!r.busy}})`) + "</div>" : "Pending approval"}</div>`
+      );
     }
     function riderBar() {
       let r = list("riders")[0];
@@ -2056,7 +2204,7 @@
           .filter((x) => !id || x.rid === id)
           .map(
             (x) =>
-              `<article class=card>★ ${x.rating} · ${esc(x.comment)}${x.reply ? "<p>Reply · " + esc(x.reply) + "</p>" : ""}${role === "restaurant" ? btn("Reply", "replyTo(" + x.order + ")") : ""}</article>`,
+              `<article class=card>★ ${x.rating} · ${x.sample ? "Sample review · " : ""}${esc(x.comment)}${x.reply ? "<p>Reply · " + esc(x.reply) + "</p>" : ""}${role === "restaurant" && !x.sample ? btn("Reply", "replyTo(" + x.order + ")") : ""}</article>`,
           )
           .join("") || "No reviews yet"
       );
@@ -2087,11 +2235,16 @@
         (role === "admin"
           ? row(
               "Cash collected",
-              sum((o) => (o.payment === "Collected" ? o.total : 0)),
+              sum((o) =>
+                o.payment === "Collected" ? o.total - (o.returned || 0) : 0,
+              ),
             ) +
             row(
               "Refunds recorded",
-              sum((o) => (o.payment === "Refund recorded" ? o.total : 0)),
+              sum(
+                (o) =>
+                  o.returned || (o.payment === "Refund recorded" ? o.total : 0),
+              ),
             ) +
             row(
               "Stripe test",
@@ -2288,6 +2441,8 @@
       );
     }
     function quickAdd(id) {
+      if (!postcode || blocked(rest(dish(id).restaurant_id)))
+        return checkDish(id);
       commitCart([
         ...cart,
         {
@@ -2309,6 +2464,7 @@
         row("Rider tip", gb(tip)) +
         (p && !valid ? "<p>Check the UK postcode and delivery area.</p>" : "");
       titleBox("Checkout" + (valid ? " · " + gb(t.total) : ""));
+      $("submitOrder").disabled = !valid;
       $("submitOrder").textContent = valid
         ? "Place order · " + gb(t.total)
         : "Place order";
@@ -2317,7 +2473,7 @@
       let o = orderBy(id);
       pop(
         "Receipt #" + id,
-        `<section id=receipt><h2>${esc(o.shop)}</h2><small>Test order #${id} · ${time(o.date)}</small><p>${esc(o.address)}</p>${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + extraLabel(x.options.extras), gb(x.qty * x.price))).join("")}<hr>${breakdown({ s: o.items.reduce((s, x) => s + x.qty * x.price, 0), v: o.discount, shipping: o.shipping, fee: o.service })}${row("Tip", gb(o.tip))}${row("Total", gb(o.total))}<p>${esc(o.status)} · ${esc(o.method)} · ${esc(o.payment)}</p>${oldFee(o)}<small>Pilot receipt only. No VAT invoice issued.</small></section>` +
+        `<section id=receipt><h2>${esc(o.shop)}</h2><small>Test order #${id} · ${time(o.date)}</small><p>${esc(o.address)}</p>${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + detailsFor(x.options.extras, x.options.note), gb(x.qty * x.price))).join("")}<hr>${breakdown({ s: o.items.reduce((s, x) => s + x.qty * x.price, 0), v: o.discount, shipping: o.shipping, fee: o.service })}${row("Tip", gb(o.tip))}${row("Total", gb(o.total))}<p>${esc(o.status)} · ${esc(o.method)} · ${esc(o.payment)}</p>${o.returned ? row("Cash returned", gb(o.returned)) : ""}${oldFee(o)}<small>Pilot receipt only. No VAT invoice issued.</small></section>` +
           btn("Print / Save PDF", "window.print()", "cta"),
       );
     }
@@ -2472,6 +2628,7 @@
     function orderActions(o) {
       let id = o.id;
       return (
+        (o.returned ? row("Cash returned", gb(o.returned)) : "") +
         btn("Receipt", `receipt(${id})`) +
         (role === "customer"
           ? btn("Help / refund", `help(${id})`) +
@@ -2503,88 +2660,10 @@
         .slice(0, 16);
     }
 
-    function linesFor(o) {
-      return o.method === "Cash"
-        ? o.items.map((x) => ({ line: x.line, qty: +val("qty" + x.line) }))
-        : null;
-    }
-    function amendedTotal(o) {
-      let lines = linesFor(o);
-      if (!lines) return o.total;
-      let sub = lines.reduce((n, x, i) => n + o.items[i].price * x.qty, 0);
-      return (
-        sub -
-        Math.floor((sub * o.discountRate + 50) / 100) +
-        o.service +
-        o.shipping +
-        o.tip
-      );
-    }
-    function amend(id) {
-      let o = orderBy(id);
-      pop(
-        "Amend order #" + id,
-        (o.method === "Cash"
-          ? "<small>Set a quantity to zero to remove a line. Minimum order still applies.</small>" +
-            o.items
-              .map((x) =>
-                field(
-                  "qty" + x.line,
-                  esc(x.options.name) +
-                    (x.options.large ? " · Large" : "") +
-                    " · " +
-                    gb(x.price),
-                  x.qty,
-                  `type=number min=0 max=20 oninput="document.getElementById('revised').textContent=gb(amendedTotal(orderBy(${id})))"`,
-                ),
-              )
-              .join("") +
-            row("Updated total", "<span id=revised>" + gb(o.total) + "</span>")
-          : "") +
-          field(
-            "instructions",
-            "Delivery or kitchen instructions",
-            o.instructions,
-            "maxlength=180",
-          ) +
-          field(
-            "when",
-            "Delivery time",
-            o.scheduled ? localTime(o.scheduled) : "",
-            "type=datetime-local",
-          ) +
-          "<small>Blank means ASAP. Changes close when the restaurant accepts.</small>" +
-          btn(
-            "Save changes",
-            `send('amend',{id:${id},lines:linesFor(orderBy(${id})),total:amendedTotal(orderBy(${id})),instructions:val('instructions'),scheduled:val('when')?new Date(val('when')).toISOString():null})`,
-            "cta",
-          ),
-      );
-    }
-    function help(id) {
-      pop(
-        "Order support #" + id,
-        select("kind", [
-          ["Help", "Order help"],
-          ["Refund", "Request refund"],
-        ]) +
-          field("message", "Describe the issue", "", "maxlength=400") +
-          btn(
-            "Send request",
-            `send('help',{id:${id},kind:val('kind'),message:val('message')},()=>go('Inbox'))`,
-            "cta",
-          ),
-      );
-    }
     function inbox() {
       return (
         "<h3>Support</h3>" +
-        (list("tickets")
-          .map(
-            (t) =>
-              `<article class=card><b>${esc(t.kind)} · #${t.order_id} · ${esc(t.status)}</b><p>${esc(t.message)}</p><p>${esc(t.reply)}</p>${role === "admin" ? btn("Respond", `respond(${t.id})`) : ""}</article>`,
-          )
-          .join("") ||
+        (list("tickets").map(ticketCard).join("") ||
           "<small>No requests. Use Help / refund on your order.</small>") +
         "<h3>Order updates</h3>" +
         btn("Mark all read", "send('seen',{})") +
@@ -2594,18 +2673,6 @@
               `<p>${n.read ? "" : "● "}${esc(n.message)}<br><small>${time(n.date)}</small></p>`,
           )
           .join("")
-      );
-    }
-    function respond(id) {
-      pop(
-        "Reply to request",
-        field("response", "Response") +
-          "<p>Record any cash returned separately on the order.</p>" +
-          btn(
-            "Reply",
-            `send('resolve',{id:${id},reply:val('response')})`,
-            "cta",
-          ),
       );
     }
     function join() {
@@ -2621,6 +2688,7 @@
       );
     }
     function application(kind) {
+      if (kind === "restaurant") return setup();
       let shop = kind === "restaurant";
       pop(
         "Apply as " + kind,
@@ -2651,7 +2719,7 @@
         (list("applications")
           .map(
             (a) =>
-              `<article class=card>${esc(a.name + " · " + a.kind + " · " + a.detail + " · " + a.zone)}<p>${a.state}</p>${a.state === "Pending" ? btn("Approve application", `send('decision',{id:${a.id},value:true})`) + btn("Decline", `send('decision',{id:${a.id},value:false})`) : ""}</article>`,
+              `<article class=card>${esc(a.name + " · " + a.kind + " · " + a.detail + " · " + a.zone + (a.pickup ? " · " + a.pickup + " · " + a.radius + " km" : ""))}<p>${a.state}</p>${a.state === "Pending" ? btn("Approve application", `send('decision',{id:${a.id},value:true})`) + btn("Decline", `send('decision',{id:${a.id},value:false})`) : ""}</article>`,
           )
           .join("") || "<p>No applications yet.</p>") +
         "<h3>Restaurants and riders</h3>"
@@ -2707,6 +2775,395 @@
             list("dishes").find((d) => d.restaurant_id === r.id)?.tile || 1,
             cls,
           );
+    }
+
+    const iconPaths = {
+      Explore: "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+      Saved: "M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z",
+      Orders: "M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h5",
+      Basket: "M2 9h20l-3 11H5ZM6 9l4-6m8 6-4-6M9 13v3m6-3v3",
+      Profile: "M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21a8 7 0 0 1 16 0",
+      Inbox: "M5 16v-6a7 7 0 0 1 14 0v6l2 2H3Zm5 5h4",
+      Menu: "M4 3v7l3 2v9M7 3v9m3-9v7l-3 2M19 21V3q-5 1-5 10h5",
+      Earnings: "M18 7C17 1 7 2 8 9v7l-3 4h14M5 12h10",
+      History: "M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5M12 7v5l4 2",
+      Approvals: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8 12l3 3 5-6",
+      Promos: "M3 3h9l9 9-9 9-9-9ZM7 7h1",
+      Reports: "M4 21V10h4v11m2 0V3h4v18m2 0V7h4v14",
+      Settings: "M3 6h18M3 12h18M3 18h18M8 4v4m8 2v4m-6 2v4",
+      Reviews: "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z",
+    };
+    function navIcon(t) {
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPaths[t]}"/></svg>`;
+    }
+    function detailsFor(extras, note) {
+      return (
+        extraLabel(extras) +
+        (note ? '<small class="note">Note · ' + esc(note) + "</small>" : "")
+      );
+    }
+    function score(r) {
+      let all = list("reviews").filter((x) => +x.rid === r.id);
+      return all.length
+        ? "★ " + rating(r).toFixed(1) + " (" + all.length + ")"
+        : data.zones
+          ? "No reviews yet"
+          : "Loading reviews…";
+    }
+    function blocked(r) {
+      return (
+        !r?.approved || !r.open || (!!postcode && rate(r).shipping == null)
+      );
+    }
+    function reason(r) {
+      return !r?.approved
+        ? "Unavailable"
+        : !r.open
+          ? "Closed now"
+          : postcode && rate(r).shipping == null
+            ? "Outside delivery area"
+            : "";
+    }
+    function addressKey() {
+      return "pilot.destination." + data.uid;
+    }
+    function selectedAddress() {
+      return (
+        list("addresses").find(
+          (a) =>
+            a.id === +localStorage[addressKey()] &&
+            norm(a.postcode) === norm(postcode),
+        ) || list("addresses").find((a) => norm(a.postcode) === norm(postcode))
+      );
+    }
+    function norm(p) {
+      return String(p || "")
+        .toUpperCase()
+        .replace(/\s/g, "");
+    }
+    function destination(p, id = "") {
+      postcode = p.trim().toUpperCase();
+      if (role === "customer") localStorage[addressKey()] = id || postcode;
+      else localStorage.pilotPost = postcode;
+      if ($("location") && home() === "Explore")
+        $("location").innerHTML = btn(
+          esc(postcode || "London · UK") + " ▾",
+          "pickPost()",
+        );
+    }
+    function restoreAddress() {
+      if (role !== "customer") return;
+      let pref = localStorage[addressKey()],
+        a = list("addresses").find((x) => x.id === +pref);
+      if (!a && zoneFor(pref || "")) return destination(pref);
+      a = a || list("addresses")[0];
+      if (a) destination(a.postcode, a.id);
+    }
+    function checkDish(id) {
+      let r = rest(dish(id)?.restaurant_id);
+      if (!data.zones || !r?.rates)
+        return msg("Wait for live availability and try again");
+      if (blocked(r)) return msg(reason(r));
+      if (!postcode) {
+        pop(
+          "Check delivery area",
+          field("dest", "UK postcode") +
+            btn("Check postcode", `verifyArea(${id})`, "cta"),
+        );
+        return;
+      }
+      showOptions(id);
+    }
+    function verifyArea(id) {
+      if (!zoneFor(val("dest"))) return msg("Enter a valid UK postcode");
+      destination(val("dest"));
+      modal.close();
+      render();
+      checkDish(id);
+    }
+    function loadAddress() {
+      let a = list("addresses").find((x) => x.id === +val("book"));
+      $("street").value = a?.address || "";
+      $("postcode").value = a?.postcode || postcode;
+      if (a) destination(a.postcode, a.id);
+      refreshBill();
+    }
+    function editChoices(o) {
+      return o.items.map((x) => ({
+        line: x.line,
+        qty: +val("qty" + x.line),
+        dish: +val("swap" + x.line),
+      }));
+    }
+    function editPrice(o) {
+      let lines = editChoices(o),
+        subtotal = lines.reduce(
+          (n, x, i) =>
+            n +
+            x.qty *
+              (x.dish === o.items[i].id
+                ? o.items[i].price
+                : dish(x.dish).price),
+          0,
+        );
+      let p = val("editPC"),
+        zone = zoneFor(p),
+        shipping =
+          zone && zone === o.zone
+            ? o.shipping
+            : zone
+              ? rate(rest(o.rid), p).shipping
+              : null;
+      return {
+        shipping,
+        lines,
+        total:
+          shipping == null
+            ? null
+            : subtotal -
+              Math.floor((subtotal * o.discountRate + 50) / 100) +
+              shipping +
+              o.service +
+              o.tip,
+      };
+    }
+    function updateEdit(id) {
+      let o = orderBy(id),
+        q = editPrice(o);
+      $("revised").innerHTML =
+        q.total == null
+          ? "Check postcode · outside delivery area"
+          : row("Delivery", gb(q.shipping)) + row("Updated total", gb(q.total));
+    }
+    function amend(id) {
+      let o = orderBy(id),
+        on = `oninput="updateEdit(${id})"`;
+      pop(
+        "Amend order #" + id,
+        (o.method === "Cash"
+          ? "<small>Set quantity to zero to remove. Swaps use the regular portion without extras or notes.</small>" +
+            o.items
+              .map(
+                (x) =>
+                  label(
+                    "Item · " + esc(x.options.name),
+                    select(
+                      "swap" + x.line,
+                      list("dishes")
+                        .filter(
+                          (d) =>
+                            d.restaurant_id === o.rid &&
+                            d.available &&
+                            d.id !== x.id,
+                        )
+                        .map((d) => [d.id, d.name + " · " + gb(d.price)])
+                        .concat([[x.id, x.options.name + " · " + gb(x.price)]]),
+                      x.id,
+                      on,
+                    ),
+                  ) +
+                  field(
+                    "qty" + x.line,
+                    "Quantity",
+                    x.qty,
+                    "type=number min=0 max=20 " + on,
+                  ),
+              )
+              .join("") +
+            field("editStreet", "Street and town", o.street, "maxlength=150") +
+            field("editPC", "Delivery postcode", o.postcode, on) +
+            "<div id=revised></div>"
+          : "") +
+          field(
+            "instructions",
+            "Delivery or kitchen instructions",
+            o.instructions,
+            "maxlength=180",
+          ) +
+          field(
+            "when",
+            "Delivery time",
+            o.scheduled ? localTime(o.scheduled) : "",
+            "type=datetime-local",
+          ) +
+          "<small>Leave blank for ASAP. Changes close when the kitchen accepts.</small>" +
+          btn("Save changes", "saveEdit(" + id + ")", "cta"),
+      );
+      if (o.method === "Cash") updateEdit(id);
+    }
+    function saveEdit(id) {
+      let o = orderBy(id),
+        cash = o.method === "Cash",
+        args = cash
+          ? {
+              ...editPrice(o),
+              address: val("editStreet"),
+              postcode: val("editPC"),
+            }
+          : {};
+      if (cash && (args.total == null || args.address.length < 5))
+        return msg("Check address and delivery area");
+      send("amend", {
+        id,
+        ...args,
+        instructions: val("instructions"),
+        scheduled: val("when") ? new Date(val("when")).toISOString() : null,
+      });
+    }
+    function help(id) {
+      let o = orderBy(id),
+        paid = ["Collected", "Paid"].includes(o.payment),
+        max = o.total - o.returned;
+      pop(
+        "Order support #" + id,
+        select(
+          "kind",
+          paid
+            ? [
+                ["Help", "Order help"],
+                ["Refund", "Request refund"],
+              ]
+            : [["Help", "Order help"]],
+          "Help",
+          `onchange="document.getElementById('refundEntry').hidden=this.value!=='Refund'"`,
+        ) +
+          `<div id=refundEntry hidden>${field("amount", "Refund requested (£)", (max / 100).toFixed(2), "type=number step=.01 min=.01 max=" + max / 100)}</div>` +
+          (paid ? "" : "<p>Refunds are available after payment.</p>") +
+          field("message", "Describe the issue", "", "maxlength=400") +
+          btn(
+            "Send request",
+            `send('help',{id:${id},kind:val('kind'),amount:Math.round(+val('amount')*100),message:val('message')},()=>go('Inbox'))`,
+            "cta",
+          ),
+      );
+    }
+    function ticketCard(t) {
+      return `<article class=card><b>${esc(t.kind)} · #${t.order_id} · ${esc(t.status)}</b>${t.requested ? row("Requested", gb(t.requested)) : ""}${t.granted ? row("Approved", gb(t.granted)) : ""}<p>${esc(t.message)}</p><p>${esc(t.reply)}</p>${role === "admin" && t.status === "open" ? btn("Respond", "respond(" + t.id + ")") : ""}${t.status === "Approved" ? "<small>Approval recorded. No funds have moved.</small>" + (role === "admin" && orderBy(t.order_id)?.method === "Cash" ? btn("Record cash returned", "recordReturn(" + t.id + ")", "cta") : "") : ""}</article>`;
+    }
+    function recordReturn(id) {
+      let t = list("tickets").find((x) => x.id === id);
+      confirmAction(
+        "Confirm cash handover",
+        "Record only if " + gb(t.granted) + " was returned to the customer.",
+        `send('returned',{id:${id}})`,
+        "Cash returned",
+      );
+    }
+    function respond(id) {
+      let t = list("tickets").find((x) => x.id === id);
+      pop(
+        "Resolve request #" + id,
+        (t.requested
+          ? label(
+              "Decision",
+              select("decision", [
+                ["Approved", "Approve full or partial refund"],
+                ["Declined", "Decline refund"],
+              ]),
+            ) +
+            field(
+              "grant",
+              "Approved amount (£)",
+              (t.requested / 100).toFixed(2),
+              "type=number step=.01 min=.01 max=" + t.requested / 100,
+            ) +
+            "<small>Approval does not move funds.</small>"
+          : "") +
+          field("response", "Response") +
+          btn(
+            t.requested ? "Save decision" : "Reply",
+            `send('resolve',{id:${id},${t.requested ? "decision:val('decision'),amount:Math.round(+val('grant')*100)," : ""}reply:val('response')})`,
+            "cta",
+          ),
+      );
+    }
+
+    let onboarding = {};
+    function setup(step = 1, back = false) {
+      if (step === 1 && !back) onboarding = {};
+      if (step === 2 && !back) {
+        onboarding.name = val("biz");
+        onboarding.detail = val("detail");
+        if (onboarding.name.length < 2 || onboarding.detail.length < 2)
+          return msg("Enter restaurant name and cuisine");
+      }
+      if (step === 3) {
+        onboarding.zone = val("district");
+        onboarding.pickup = val("pickup");
+        onboarding.radius = +val("radius");
+        if (
+          onboarding.pickup.length < 5 ||
+          !Number.isInteger(onboarding.radius) ||
+          onboarding.radius < 1 ||
+          onboarding.radius > 30
+        )
+          return msg(
+            "Check pickup location and choose a radius from 1 to 30 km",
+          );
+      }
+      let fields =
+        step === 1
+          ? field("biz", "Restaurant name", onboarding.name, "maxlength=60") +
+            field("detail", "Cuisine", onboarding.detail, "maxlength=80") +
+            "<p>Approval converts this test login to a restaurant account.</p>"
+          : step === 2
+            ? field(
+                "pickup",
+                "Collection street and number",
+                onboarding.pickup,
+                "maxlength=120",
+              ) +
+              label(
+                "Operating district",
+                select(
+                  "district",
+                  Object.keys(data.zones)
+                    .sort()
+                    .map((k) => [k, k]),
+                  onboarding.zone,
+                ),
+              ) +
+              field(
+                "radius",
+                "Delivery radius (km)",
+                onboarding.radius || 10,
+                "type=number min=1 max=30",
+              )
+            : `<h3>${esc(onboarding.name)}</h3><p>${esc(onboarding.detail)} · ${esc(onboarding.pickup)} · ${esc(onboarding.zone)} · ${onboarding.radius} km</p><p>After approval, add your menu, set weekly hours and open your restaurant.</p>`;
+      pop(
+        "Restaurant setup · " + step + " of 3",
+        `<progress max=3 value=${step}></progress>` +
+          fields +
+          (step > 1 ? btn("Back", `setup(${step - 1},true)`) : "") +
+          (step < 3
+            ? btn("Continue", `setup(${step + 1})`, "cta")
+            : btn(
+                "Submit application",
+                "send('apply',{kind:'restaurant',...onboarding})",
+                "cta",
+              )),
+      );
+    }
+    function shopGuide(r) {
+      if (!r.approved || r.manual) return "";
+      let has = list("dishes").some(
+        (d) => d.available && d.restaurant_id === r.id,
+      );
+      return (
+        "<div class=card><h3>Prepare to open</h3>" +
+        row(
+          "1 · Add a dish",
+          has ? "Ready" : btn("New dish", "edit(" + r.id + ")"),
+        ) +
+        row("2 · Check delivery hours", btn("Set hours", "hours()")) +
+        row(
+          "3 · Start taking orders",
+          has
+            ? btn("Go live", "send('store',{open:true,busy:false})")
+            : "Menu required",
+        ) +
+        "</div>"
+      );
     }
 
     page = route();
