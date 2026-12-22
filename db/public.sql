@@ -37,6 +37,7 @@ begin
  select id,(online and approved) into courier,online_now from riders where user_id=u;
  if octet_length(p::text)>32000 then raise exception 'Request too large';end if;
  if a<>'read' then
+ delete from action_limits where minute<now()-interval '2 hours';delete from trip_location where seen<now()-interval '120 seconds';
  insert into action_limits(actor,minute,hits) values(u,date_trunc('minute',now()),1) on conflict(actor,minute) do update set hits=action_limits.hits+1 returning hits into q;
  if q>45 then raise exception 'Please slow down';end if;q:=0;
  if k='admin' or a in ('apply','support','vehicle','hours','online','store') then insert into action_log(actor,action,target) values(u,a,coalesce(i::text,p->>'uid'));end if;
@@ -55,14 +56,14 @@ begin
  if jsonb_array_length(p->'hours')<>7 or exists(select from jsonb_array_elements_text(p->'hours') h where h<>'Closed' and (h !~ '^([01][0-9]|2[0-3]):[0-5][0-9]-(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$' or left(h,5)>=right(h,5))) then raise exception 'Invalid opening hours'; end if;
  update restaurants set hours=p->'hours',radius=(p->>'radius')::int where owner_id=u and approved;
  elsif a='seen' then update notifications set read_at=now() where user_id=u and read_at is null;
- elsif a='apply' and k='customer' and length(trim(p->>'name')) between 2 and 60 and length(trim(p->>'detail')) between 2 and 80 and exists(select from pilot_zones where area=p->>'zone') then
+ elsif a='apply' and p->>'kind' in ('restaurant','rider') and k='customer' and length(trim(p->>'name')) between 2 and 60 and length(trim(p->>'detail')) between 2 and 80 and exists(select from pilot_zones where area=p->>'zone') then
  if exists(select from users where id=u and email='customer@bitepilot.example.com') then raise exception 'Create a dedicated customer account to apply'; end if;
  if p->>'kind'='restaurant' and (coalesce(length(trim(p->>'pickup')),0) not between 5 and 120 or coalesce((p->>'radius')::int,0) not between 1 and 30) then raise exception 'Enter a pickup location and radius';end if;
  delete from pilot_applications where uid=u and state='Declined';
  insert into pilot_applications(uid,kind,name,detail,zone,pickup,radius) values(u,p->>'kind',trim(p->>'name'),trim(p->>'detail'),p->>'zone',left(p->>'pickup',120),(p->>'radius')::int);
  elsif a='decision' and k='admin' then
  select * into app from pilot_applications where id=i and state='Pending' for update;
- if not found then raise exception 'Application unavailable'; end if;
+ if not found or app.kind not in ('rider','restaurant') then raise exception 'Application unavailable'; end if;
  if p->>'value'='true' then
  if exists(select from orders where user_id=app.uid and status not in ('Delivered','Cancelled')) then raise exception 'Finish active deliveries first'; end if;
  update users set role=app.kind,name=app.name where id=app.uid and role='customer';
@@ -154,7 +155,7 @@ begin
  update pilot_config set service=(p->>'service')::int where id=1;
  update restaurants set fee=(p->>'fee')::int,commission=(p->>'rate')::int;
  elsif a='user' and k='admin' then
- update users set enabled=(p->>'value')::boolean where id=(p->>'uid')::uuid and role='customer' and email<>'customer@bitepilot.example.com';
+ update users set enabled=(p->>'value')::boolean where id=(p->>'uid')::uuid and role='customer' and email not like '%@bitepilot.example.com';
  elsif a='refund' and k='admin' then
  update payments set status='Refund recorded',returned=amount where order_id=i and method='Cash' and status='Collected' and coalesce(returned,0)=0 and not exists(select from support_tickets where order_id=i and kind='Refund' and status in ('open','Approved'));
  if not found then raise exception 'Resolve open requests in Inbox or check the refund balance';end if;
@@ -225,8 +226,8 @@ begin
  update dishes set tile=case when p->>'tile' is not null then least(25,greatest(1,(p->>'tile')::int)) else tile end,photo=greatest(1,least(9,(p->>'photo')::int))::text,section=coalesce(nullif(left(trim(p->>'section'),35),''),'Mains'),diet=left(p->>'diet',50),allergens=left(p->>'allergens',150),calories=(p->>'calories')::int where id=z and restaurant_id=i;
  elsif a='resetcodes' and k='admin' then update orders set attempts=0 where id=i and status in ('Assigned','Picked up');
  elsif a='approve' and k='admin' then
- if p->>'type'='rider' then update riders set approved=(p->>'value')::boolean where id=i;
- else update restaurants set approved=(p->>'value')::boolean where id=i; end if;
+ if p->>'type'='rider' then update riders set approved=(p->>'value')::boolean where id=i and exists(select from users where id=riders.user_id and enabled);
+ else update restaurants set approved=(p->>'value')::boolean where id=i and not internal_only; end if;
  elsif a='promo' and k='admin' and codein ~ '^[A-Z0-9]{3,20}$' then
  insert into promos(code,percent,active) values(codein,(p->>'percent')::int,(p->>'active')::boolean) on conflict(code) do update set percent=excluded.percent,active=excluded.active;
  elsif a is distinct from 'read' then raise exception 'Action unavailable'; end if;
@@ -241,7 +242,7 @@ begin
  'profile',(select jsonb_build_object('name',name,'phone',phone,'email',email) from users where id=u),
  'addresses',(select jsonb_agg(jsonb_build_object('id',id,'address',address,'postcode',postcode) order by id desc) from addresses where user_id=u and saved),
  'people',(select jsonb_agg(jsonb_build_object('uid',id,'name',name,'role',role,'enabled',enabled,'demo',email='customer@bitepilot.example.com') order by name) from users where k='admin'),
- 'restaurants',(select jsonb_agg(jsonb_build_object('id',id,'name',name,'fee',fee,'minimum',minimum,'cuisine',cuisine,'approved',approved,'manual',open,'open',open and pilot_open(hours,now()),'hours',hours,'zone',zone,'radius',radius,'rates',pilot_rates(zone,fee,radius),'busy',busy,'eta',eta,'pickup',pickup,'rate',commission) order by id) from restaurants where (not internal_only or exists(select from users where id=u and email like '%@bitepilot.example.com')) and case when k='restaurant' then owner_id=u else approved or k in ('admin','rider') end),
+ 'restaurants',(select jsonb_agg(jsonb_build_object('id',id,'name',name,'fee',fee,'minimum',minimum,'cuisine',cuisine,'approved',approved,'manual',open,'open',open and pilot_open(hours,now()),'hours',hours,'zone',zone,'radius',radius,'rates',pilot_rates(zone,fee,radius),'busy',busy,'eta',eta,'pickup',pickup,'rate',commission) order by id) from restaurants where (not internal_only or exists(select from users where id=u and email like '%@bitepilot.example.com')) and case when k='restaurant' then owner_id=u else approved or k='admin' end),
  'dishes',(select jsonb_agg(dd order by dd.id) from dishes dd join restaurants dr on dr.id=dd.restaurant_id where (not dr.internal_only or exists(select from users where id=u and email like '%@bitepilot.example.com')) and case when k='restaurant' then dr.owner_id=u else dd.available and dr.approved end),
  'saved',(select jsonb_agg(rid) from favourites where uid=u),
  'promos',(select jsonb_agg(t) from promos t where active or k='admin'),
@@ -249,6 +250,6 @@ begin
  'reviews',coalesce((select jsonb_agg(jsonb_build_object('rid',b.restaurant_id,'rating',t.rating,'comment',t.comment,'reply',t.reply,'order',case when b.user_id=u or k='restaurant' then b.id end)) from reviews t join orders b on b.id=t.order_id join restaurants rv on rv.id=b.restaurant_id where case when k='restaurant' then rv.owner_id=u else rv.approved end),'[]'::jsonb),
  'orders',(select jsonb_agg(jsonb_build_object('id',b.id,'rid',b.restaurant_id,'returned',coalesce(pay.returned,0),'street',case when b.user_id=u then ad.address end,'postcode',case when b.user_id=u then ad.postcode end,'status',b.status,'zone',b.zone,'discountRate',b.discount_rate,'legacy',b.legacy,'instructions',b.instructions,'shop',rr.name,'pickup',rr.pickup,'eta',b.eta_at,'prep',b.prep,'scheduled',b.scheduled,'tip',b.tip,'service',b.service,'rate',b.rate,'completed',dl.completed,'rider',case when dl.id is not null then (select case when ru.email='rider@bitepilot.example.com' then 'Alex · Bicycle' else ru.name||' · '||coalesce(ra.detail,'Rider') end from riders rd join users ru on ru.id=rd.user_id left join pilot_applications ra on ra.uid=ru.id where rd.id=dl.rider_id) end,'review',(select jsonb_build_object('rating',vr.rating,'comment',vr.comment,'reply',vr.reply) from reviews vr where vr.order_id=b.id),'pin',case when k='restaurant' and b.status in ('Ready','Assigned') then upper(b.pickup_code) when b.user_id=u and b.status not in ('Cancelled','Delivered') then upper(b.drop_code) end,'total',b.total,'date',b.created_at,'discount',b.discount,'shipping',b.shipping,'method',pay.method,'payment',pay.status,'address',case when k='customer' or (k='rider' and dl.rider_id=courier and b.status in ('Assigned','Picked up')) then ad.address||', '||ad.postcode else split_part(ad.postcode,' ',1) end,'items',(select jsonb_agg(jsonb_build_object('line',l.id,'id',l.dish_id,'qty',l.quantity,'price',l.unit_price,'options',l.options)) from order_items l where l.order_id=b.id)) order by b.id desc)
  from orders b join restaurants rr on rr.id=b.restaurant_id join addresses ad on ad.id=b.address_id join payments pay on pay.order_id=b.id left join deliveries dl on dl.order_id=b.id
- where b.request_key is not null and ((k='customer' and b.user_id=u) or k='admin' or (k='restaurant' and rr.owner_id=u and b.status<>'Awaiting payment') or (k='rider' and courier is not null and ((b.status='Ready' and online_now and not exists(select from pilot_passes where rid=courier and oid=b.id)) or dl.rider_id=courier)))));
+ where b.request_key is not null and ((k='customer' and b.user_id=u) or k='admin' or (k='restaurant' and rr.owner_id=u and b.status<>'Awaiting payment') or (k='rider' and courier is not null and exists(select from riders where id=courier and approved) and ((b.status='Ready' and online_now and not exists(select from pilot_passes where rid=courier and oid=b.id)) or dl.rider_id=courier)))));
 end $function$
 ;

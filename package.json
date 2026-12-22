@@ -1,0 +1,12 @@
+{
+  "name": "bitepilot-checkout",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -618,7 +618,7 @@ button{min-height:44px} nav button{min-width:0}
   <script>
     const gateway =
       "https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu-central-1.aws.neon.tech/";
-    let stripe = false;
+    let stripe = false, pushPublicKey=null;
     async function request(url, options = {}, retry = true) {
       for (let i = 0; i < 2; i++) {
         const controller = new AbortController();
@@ -673,6 +673,7 @@ button{min-height:44px} nav button{min-width:0}
       }
     }
     async function init() {
+      if(new URLSearchParams(location.search).has("cancel")){history.replaceState(null,"",location.pathname);resume="Orders";msg("Card checkout closed. Check Orders for payment status.")}
       let session = new URLSearchParams(location.search).get("session");
       if (session) {
         try {
@@ -686,7 +687,7 @@ button{min-height:44px} nav button{min-width:0}
       if (localStorage.pilotSigned) sync(true);
       try {
         let j = await service();
-        stripe = j.enabled;
+        stripe = j.enabled;pushPublicKey=j.vapid||null;
         if (!role && !busy && !booting) {
           data = j.catalog;
           if (!modal.open && !$("search")?.matches(":focus")) render();
@@ -826,7 +827,7 @@ button{min-height:44px} nav button{min-width:0}
       busy = true;
       seq++;
       try {
-        await stopGPS();await auth("sign-out", {});cart=[];localStorage.removeItem("publicCart");localStorage.removeItem("pilotPost");
+        await stopGPS();if(pushPublicKey&&"serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager.getSubscription();if(sub){await rpc("unsubscribe",{endpoint:sub.endpoint});await sub.unsubscribe()}}catch{}}await auth("sign-out", {});cart=[];localStorage.removeItem("publicCart");localStorage.removeItem("pilotPost");
         jwt = "";
         role = null;
         postcode = localStorage.pilotPost || "";
@@ -851,6 +852,7 @@ button{min-height:44px} nav button{min-width:0}
       msg("Saving…");
       try {
         data = await rpc(a, args);
+        if(pushPublicKey&&["step","cancel"].includes(a))fetch(gateway+"dispatch",{method:"POST",headers:{Authorization:"Bearer "+jwt}}).catch(()=>{});
         if (a === "address") {
           let x = list("addresses")[0];
           if (x) destination(x.postcode, x.id);
@@ -1613,7 +1615,7 @@ button{min-height:44px} nav button{min-width:0}
 
     function profile() {
       return (
-        join() + (data.vapid?btn("Toggle push notifications","pushToggle()"):"<p>Updates in Inbox · Push unavailable</p>") +
+        join() + (pushPublicKey?btn("Toggle push notifications","pushToggle()"):"<p>Updates in Inbox · Push unavailable</p>") +
         (`<p>${esc(data.profile.email)}</p><div class=card>${field("full", "Name", data.profile.name)}${field("phone", "Phone", data.profile.phone)}${btn("Save profile", "send('profile',{name:val('full'),phone:val('phone')})")}</div><h3>Saved addresses</h3>` +
           list("addresses")
             .map((x) =>
@@ -2262,8 +2264,8 @@ function report() {
       try{
         const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
         if(sub){await rpc("unsubscribe",{endpoint:sub.endpoint});await sub.unsubscribe();return msg("Notifications disabled")}
-        if(!data.vapid)return msg("Push unavailable. Use Inbox.");
-        let x=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:data.vapid});
+        if(!pushPublicKey)return msg("Push unavailable. Use Inbox.");
+        let x=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushPublicKey});
         await rpc("subscribe",x.toJSON());msg("Notifications enabled")
       }catch{msg("Notifications unavailable. Use Inbox.")}
     }
