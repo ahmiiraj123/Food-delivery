@@ -2502,26 +2502,61 @@
         .toISOString()
         .slice(0, 16);
     }
+
+    function linesFor(o) {
+      return o.method === "Cash"
+        ? o.items.map((x) => ({ line: x.line, qty: +val("qty" + x.line) }))
+        : null;
+    }
+    function amendedTotal(o) {
+      let lines = linesFor(o);
+      if (!lines) return o.total;
+      let sub = lines.reduce((n, x, i) => n + o.items[i].price * x.qty, 0);
+      return (
+        sub -
+        Math.floor((sub * o.discountRate + 50) / 100) +
+        o.service +
+        o.shipping +
+        o.tip
+      );
+    }
     function amend(id) {
       let o = orderBy(id);
       pop(
         "Amend order #" + id,
-        field(
-          "instructions",
-          "Delivery or kitchen instructions",
-          o.instructions,
-          "maxlength=180",
-        ) +
+        (o.method === "Cash"
+          ? "<small>Set a quantity to zero to remove a line. Minimum order still applies.</small>" +
+            o.items
+              .map((x) =>
+                field(
+                  "qty" + x.line,
+                  esc(x.options.name) +
+                    (x.options.large ? " · Large" : "") +
+                    " · " +
+                    gb(x.price),
+                  x.qty,
+                  `type=number min=0 max=20 oninput="document.getElementById('revised').textContent=gb(amendedTotal(orderBy(${id})))"`,
+                ),
+              )
+              .join("") +
+            row("Updated total", "<span id=revised>" + gb(o.total) + "</span>")
+          : "") +
+          field(
+            "instructions",
+            "Delivery or kitchen instructions",
+            o.instructions,
+            "maxlength=180",
+          ) +
           field(
             "when",
             "Delivery time",
             o.scheduled ? localTime(o.scheduled) : "",
             "type=datetime-local",
           ) +
-          "<small>Leave blank for ASAP. Edit before acceptance. To change dishes, cancel and reorder.</small>" +
+          "<small>Blank means ASAP. Changes close when the restaurant accepts.</small>" +
           btn(
             "Save changes",
-            `send('amend',{id:${id},instructions:val('instructions'),scheduled:val('when')?new Date(val('when')).toISOString():null})`,
+            `send('amend',{id:${id},lines:linesFor(orderBy(${id})),total:amendedTotal(orderBy(${id})),instructions:val('instructions'),scheduled:val('when')?new Date(val('when')).toISOString():null})`,
             "cta",
           ),
       );
@@ -2575,6 +2610,8 @@
     }
     function join() {
       let a = list("applications")[0];
+      if (data.profile.email === "customer@bitepilot.example.com")
+        return "<p>To apply as a rider or restaurant, create a dedicated customer account. This login is shared.</p>";
       return (
         "<h3>Partner with Bitepilot</h3>" +
         (a
