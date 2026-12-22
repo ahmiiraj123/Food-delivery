@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en-GB">
-  <meta charset="utf-8" /><meta
+  <meta charset="utf-8" /><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; connect-src 'self' https://*.neon.tech; base-uri 'none'; object-src 'none'; form-action 'self'"><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><meta name="theme-color" content="#173f33" /><link
@@ -599,14 +599,14 @@ main h2 svg,dialog svg,.stamp svg{width:22px;height:22px;stroke:currentColor;fil
 .audit{overflow-wrap:anywhere;padding:16px;margin:12px 0}
 button{min-height:44px} nav button{min-width:0}
 @media(prefers-reduced-motion:no-preference){dialog[open],.audit,main h2,.street{animation:arrive .32s ease-out}button:active{transform:scale(.97)}@keyframes arrive{from{opacity:0;transform:translateY(6px)}}}
-</style><div id="pilot">PILOT · Sample menus and orders · Fictional details only</div><header>
+</style><header>
     <button class="logo" onclick="go(home())">bitepilot.</button
     ><small id="location"></small><button id="account"></button>
     <div id="toast" role="status"></div>
   </header>
 
   <main id="main"></main>
-  <nav id="nav"></nav>
+  <footer style="padding:12px 16px 124px;text-align:center"><a target=_blank rel=noopener href=privacy.html>Privacy</a> · <a target=_blank rel=noopener href=terms.html>Terms</a> · <a target=_blank rel=noopener href=refunds.html>Refunds</a> · <a target=_blank rel=noopener href=complaints.html>Complaints</a></footer><nav id="nav"></nav>
   <dialog id="modal">
     <div class="row">
       <b id="title"></b
@@ -693,301 +693,14 @@ button{min-height:44px} nav button{min-width:0}
         }
       } catch {
         if (!role && !booting)
-          msg("Showing sample menu. Sign in for live prices.");
+          msg("Could not load restaurants. Refresh to try again.");
       }
     }
     const AUTH =
         "https://ep-snowy-mouse-bg1lw6zo.neonauth.c-9.eu-central-1.aws.neon.tech/neondb/auth",
       API =
         "https://ep-snowy-mouse-bg1lw6zo.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1/rpc/pilot",
-      catalog = {
-        role: null,
-        dishes: [
-          {
-            id: 1,
-            diet: "Beef",
-            name: "Classic burger",
-            photo: "1",
-            price: 899,
-            menu_id: null,
-            section: "Mains",
-            calories: 610,
-            allergens: "Wheat, milk, egg",
-            available: true,
-            category_id: null,
-            description: "Grilled burger with house sauce",
-            restaurant_id: 1,
-          },
-          {
-            id: 2,
-            diet: "Chicken",
-            name: "Chicken biryani",
-            photo: "2",
-            price: 1099,
-            menu_id: null,
-            section: "Mains",
-            calories: 720,
-            allergens: "Milk",
-            available: true,
-            category_id: null,
-            description: "Spiced rice and chicken",
-            restaurant_id: 2,
-          },
-          {
-            id: 3,
-            diet: "Vegetarian",
-            name: "Margherita",
-            photo: "3",
-            price: 999,
-            menu_id: null,
-            section: "Pizza",
-            calories: 840,
-            allergens: "Wheat, milk",
-            available: true,
-            category_id: null,
-            description: "Tomato and mozzarella",
-            restaurant_id: 3,
-          },
-          {
-            id: 4,
-            diet: "Beef",
-            name: "Double smash",
-            photo: "1",
-            price: 1250,
-            menu_id: null,
-            section: "Mains",
-            calories: 910,
-            allergens: "Wheat, milk, mustard",
-            available: true,
-            category_id: null,
-            description: "Two beef patties, cheddar and pickles",
-            restaurant_id: 1,
-          },
-          {
-            id: 5,
-            diet: "Vegetarian",
-            name: "Garlic bread",
-            photo: "9",
-            price: 425,
-            menu_id: null,
-            section: "Sides",
-            calories: 350,
-            allergens: "Wheat, milk",
-            available: true,
-            category_id: null,
-            description: "Fresh parsley and olive oil",
-            restaurant_id: 3,
-          },
-          {
-            id: 6,
-            diet: "Vegan",
-            name: "Chana masala",
-            photo: "2",
-            price: 850,
-            menu_id: null,
-            section: "Mains",
-            calories: 490,
-            allergens: "Check with kitchen",
-            available: true,
-            category_id: null,
-            description: "Chickpeas, ginger and cumin",
-            restaurant_id: 2,
-          },
-          {
-            id: 7,
-            diet: "Vegetarian",
-            name: "Funghi",
-            photo: "3",
-            price: 1150,
-            menu_id: null,
-            section: "Pizza",
-            calories: 820,
-            allergens: "Wheat, milk",
-            available: true,
-            category_id: null,
-            description: "Wild mushrooms and fresh thyme",
-            restaurant_id: 3,
-          },
-          {
-            id: 8,
-            diet: "Pork",
-            name: "Diavola",
-            photo: "9",
-            price: 1299,
-            menu_id: null,
-            section: "Pizza",
-            calories: 920,
-            allergens: "Wheat, milk",
-            available: true,
-            category_id: null,
-            description: "Spicy salami, chilli and mozzarella",
-            restaurant_id: 3,
-          },
-          {
-            id: 9,
-            diet: "Chicken",
-            name: "Crispy chicken",
-            photo: "1",
-            price: 1049,
-            menu_id: null,
-            section: "Mains",
-            calories: 680,
-            allergens: "Wheat, milk, egg",
-            available: true,
-            category_id: null,
-            description: "Buttermilk chicken and slaw",
-            restaurant_id: 1,
-          },
-          {
-            id: 10,
-            diet: "Vegan",
-            name: "Skin-on fries",
-            photo: "6",
-            price: 350,
-            menu_id: null,
-            section: "Sides",
-            calories: 325,
-            allergens: "Check shared fryer",
-            available: true,
-            category_id: null,
-            description: "Sea salt and rosemary",
-            restaurant_id: 1,
-          },
-          {
-            id: 11,
-            diet: "Vegetarian",
-            name: "Garlic naan",
-            photo: "7",
-            price: 295,
-            menu_id: null,
-            section: "Sides",
-            calories: 330,
-            allergens: "Wheat, milk",
-            available: true,
-            category_id: null,
-            description: "Tandoor baked with coriander",
-            restaurant_id: 2,
-          },
-          {
-            id: 12,
-            diet: "Chicken",
-            name: "Butter chicken",
-            photo: "2",
-            price: 1295,
-            menu_id: null,
-            section: "Mains",
-            calories: 750,
-            allergens: "Milk, nuts",
-            available: true,
-            category_id: null,
-            description: "Creamy tomato curry with basmati",
-            restaurant_id: 2,
-          },
-          {
-            id: 13,
-            diet: "Vegan",
-            name: "Edamame",
-            photo: "5",
-            price: 375,
-            menu_id: null,
-            section: "Sides",
-            calories: 175,
-            allergens: "Soy",
-            available: true,
-            category_id: null,
-            description: "Salted soy beans",
-            restaurant_id: 5,
-          },
-          {
-            id: 14,
-            diet: "Fish",
-            name: "Salmon sushi",
-            photo: "4",
-            price: 1290,
-            menu_id: null,
-            section: "Sushi",
-            calories: 510,
-            allergens: "Fish, soy, wheat",
-            available: true,
-            category_id: null,
-            description: "Salmon nigiri, maki and ginger",
-            restaurant_id: 5,
-          },
-          {
-            id: 17,
-            diet: "Vegan",
-            name: "Avocado maki",
-            photo: "4",
-            price: 650,
-            menu_id: null,
-            section: "Sushi",
-            calories: 310,
-            allergens: "Sesame, soy",
-            available: true,
-            category_id: null,
-            description: "Avocado, rice and toasted sesame",
-            restaurant_id: 5,
-          },
-        ],
-        promos: [{ code: "WELCOME10", active: true, percent: 10 }],
-        riders: null,
-        created: null,
-        service: 49,
-        restaurants: [
-          {
-            id: 1,
-            eta: 30,
-            fee: 199,
-            busy: false,
-            name: "Flame & Bun",
-            open: true,
-            rate: 15,
-            pickup: "Ilford Station, London",
-            cuisine: "Burgers",
-            minimum: 1000,
-            approved: true,
-          },
-          {
-            id: 2,
-            eta: 30,
-            fee: 199,
-            busy: false,
-            name: "Spice District",
-            open: true,
-            rate: 15,
-            pickup: "Gants Hill Station, London",
-            cuisine: "Indian",
-            minimum: 1000,
-            approved: true,
-          },
-          {
-            id: 3,
-            eta: 30,
-            fee: 199,
-            busy: false,
-            name: "Little Napoli",
-            open: true,
-            rate: 15,
-            pickup: "Barkingside Station, London",
-            cuisine: "Pizza",
-            minimum: 1000,
-            approved: true,
-          },
-          {
-            id: 5,
-            eta: 35,
-            fee: 199,
-            busy: false,
-            name: "Nori Lane",
-            open: true,
-            rate: 15,
-            pickup: "Redbridge Station, London",
-            cuisine: "Japanese",
-            minimum: 1000,
-            approved: true,
-          },
-        ],
-      };
+      catalog = {role:null,dishes:[],restaurants:[]};
     const $ = (id) => document.getElementById(id),
       esc = (x) =>
         String(x ?? "")
@@ -1009,7 +722,7 @@ button{min-height:44px} nav button{min-width:0}
       page = "Explore",
       filter = "All",
       query = "",
-      cart = JSON.parse(localStorage.pilotCart || "[]"),
+      cart = JSON.parse(localStorage.publicCart || "[]"),
       promo = "",
       busy = false,
       seq = 0,
@@ -1102,6 +815,7 @@ button{min-height:44px} nav button{min-width:0}
         jwt = "";
         return rpc(action, args, 1);
       }
+      if(j.ok && ["gps","subscribe","unsubscribe"].includes(action))return j;
       if (!j.role || j.uid !== sub)
         throw Error("Session changed. Please sign in again.");
       return j;
@@ -1112,7 +826,7 @@ button{min-height:44px} nav button{min-width:0}
       busy = true;
       seq++;
       try {
-        await auth("sign-out", {});
+        await stopGPS();await auth("sign-out", {});cart=[];localStorage.removeItem("publicCart");localStorage.removeItem("pilotPost");
         jwt = "";
         role = null;
         postcode = localStorage.pilotPost || "";
@@ -1279,7 +993,7 @@ button{min-height:44px} nav button{min-width:0}
         tip = 0;
       }
       cart = items;
-      localStorage.pilotCart = JSON.stringify(cart);
+      localStorage.publicCart = JSON.stringify(cart);
       key = crypto.randomUUID();
       modal.close();
       render();
@@ -1527,14 +1241,14 @@ button{min-height:44px} nav button{min-width:0}
       resume = dest;
       pop(
         "Sign in",
-        `<p>Use fictional details in this pilot. No real deliveries or payments.</p><form onsubmit="event.preventDefault();signIn()">${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password required")}<button class=cta>Sign in</button></form>${btn("Create customer account", "signup()")}`,
+        `<p>Welcome to Bitepilot.</p><form onsubmit="event.preventDefault();signIn()">${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password required")}<button class=cta>Sign in</button></form>${btn("Create customer account", "signup()")}`,
       );
       
     }
     function signup() {
       pop(
         "Create customer account",
-        `<form onsubmit="event.preventDefault();signIn(true)">${field("full", "Name", "", "required maxlength=60")}${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password minlength=8 required")}<small>8 characters minimum. Use test details only. Demo staff see order information.</small><button class=cta>Create account</button></form>`,
+        `<form onsubmit="event.preventDefault();signIn(true)">${field("full", "Name", "", "required maxlength=60")}${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password minlength=8 required")}<small>8 characters minimum. Use a unique password. <a target=_blank rel=noopener href=privacy.html>Privacy</a> · <a target=_blank rel=noopener href=terms.html>Terms</a> · <a target=_blank rel=noopener href=refunds.html>Refunds</a> · <a target=_blank rel=noopener href=complaints.html>Complaints</a></small><button class=cta>Create account</button></form>`,
       );
     }
     async function signIn(create = false) {
@@ -1586,6 +1300,7 @@ button{min-height:44px} nav button{min-width:0}
           first = true;
         }
         data = j;
+        if(watching&&!list("orders").some(o=>o.id===watching&&activeTrip(o)))stopGPS(false);
         role = j.role;
         if (first) restoreAddress();
         booting = false;
@@ -1795,7 +1510,7 @@ button{min-height:44px} nav button{min-width:0}
         (saved ? "" : dishResults(rs)) +
         (!rs.length
           ? "<h3>" +
-            (saved ? "No saved restaurants" : "No matches") +
+            (saved ? "No saved restaurants" : list("restaurants").length?"No matches":"Restaurants coming soon · Create an account to apply as a partner") +
             "</h3>" +
             btn(
               saved ? "Explore restaurants" : "Reset search",
@@ -1811,7 +1526,7 @@ button{min-height:44px} nav button{min-width:0}
               `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${cover(r, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${feeText(r)} · ${gb(r.minimum)} min</small></p>${row(score(r), btn("View menu →", "go(" + r.id + ")"))}</article>`,
           )
           .join("") +
-        "</div><small>Public pilot · Sample photos and times. Use fictional details.</small>";
+        "</div><small>Photos are for reference.</small>";
     }
     function info(d) {
       return `<small>${(d.halal ? "Halal · " : "") + esc(d.diet || "Diet unconfirmed")} · ${d.calories ? d.calories + " kcal" : "Calories unknown"}<br>Allergens · ${esc(d.allergens || "Ask kitchen")}</small>`;
@@ -1830,7 +1545,7 @@ button{min-height:44px} nav button{min-width:0}
         row(btn("← Back", "backMenu()"), btn("Share menu", "shareMenu()")) +
         cover(r, "banner") +
         opening(r) +
-        `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${feeText(r)}</p><small>Illustrative menu. Dietary and calorie data are samples. Confirm allergies with the kitchen.</small>` +
+        `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${feeText(r)}</p><small>Confirm allergies with the kitchen.</small>` +
         [...new Set(ds.map((d) => d.section))]
           .map(
             (c) =>
@@ -1898,7 +1613,7 @@ button{min-height:44px} nav button{min-width:0}
 
     function profile() {
       return (
-        join() +
+        join() + (data.vapid?btn("Toggle push notifications","pushToggle()"):"<p>Updates in Inbox · Push unavailable</p>") +
         (`<p>${esc(data.profile.email)}</p><div class=card>${field("full", "Name", data.profile.name)}${field("phone", "Phone", data.profile.phone)}${btn("Save profile", "send('profile',{name:val('full'),phone:val('phone')})")}</div><h3>Saved addresses</h3>` +
           list("addresses")
             .map((x) =>
@@ -1910,7 +1625,7 @@ button{min-height:44px} nav button{min-width:0}
             .join("") +
           btn(
             "Add address",
-            "pop('New test address',addressFields()+btn('Save address',\"saveAddress()\",'cta'))".replace(
+            "pop('New address',addressFields()+btn('Save address',\"saveAddress()\",'cta'))".replace(
               '"saveAddress()"',
               "'saveAddress()'",
             ),
@@ -1933,7 +1648,7 @@ button{min-height:44px} nav button{min-width:0}
       let { total } = totals();
       pop(
         "Checkout",
-        "<p>Enter fictional details only.</p>" +
+        "<p>Check the delivery details before ordering. <a target=_blank rel=noopener href=privacy.html>Privacy</a> · <a target=_blank rel=noopener href=terms.html>Terms</a> · <a target=_blank rel=noopener href=refunds.html>Refunds</a> · <a target=_blank rel=noopener href=complaints.html>Complaints</a></p>" +
           (list("addresses").length
             ? label(
                 "Saved address",
@@ -2072,7 +1787,7 @@ button{min-height:44px} nav button{min-width:0}
               rider = role === "rider";
             return `<article class=card>${row("#" + o.id + " · " + esc(o.shop), "<span class=tag>" + esc(s) + "</span>")}<small>${time(o.date)}</small>${o.scheduled ? "<p>Scheduled for " + time(o.scheduled) + "</p>" : ""}<p>${esc(o.address)}</p>${i >= 0 ? "<progress max=7 value=" + (i + 1) + "></progress>" : ""}
  ${!past(o) && o.eta ? "<p>ETA · " + time(o.eta) + " London" + (Date.parse(o.eta) < Date.now() ? " · Running late" : "") + "</p>" : ""}
- ${customer && !past(o) ? (o.rider ? row(photo(10, "avatar"), esc(o.rider)) : "<p>Waiting for a rider</p>") + tracking(o) : ""}
+ ${customer && !past(o) ? (o.rider ? row("Rider", esc(o.rider)) : "<p>Waiting for a rider</p>") + tracking(o) : ""}
  ${o.pin ? "<p class=tag>" + (restaurant ? "Pickup" : "Delivery") + " code · " + o.pin + "</p>" : ""}
  ${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + detailsFor(x.options.extras, x.options.note), gb(x.price * x.qty))).join("")}<hr>
  <small>Delivery ${gb(o.shipping)} · Service ${gb(o.service)} · Tip ${gb(o.tip)} · Discount ${gb(o.discount)}</small>
@@ -2082,6 +1797,7 @@ button{min-height:44px} nav button{min-width:0}
  ${admin && i >= 0 && i <= 3 ? step("Cancelled", "Cancel order") : ""}
  ${admin && !o.returned && !list("tickets").some((t) => t.order_id === o.id && t.kind === "Refund" && ["open", "Approved"].includes(t.status)) && o.payment === "Collected" ? btn("Record cash refund", "refund(" + o.id + ")") : ""}
  ${admin && [4, 5].includes(i) ? btn("Unlock attempts", "send('resetcodes',{id:" + o.id + "})") : ""}
+ ${rider && activeTrip(o)?btn(watching===o.id?"Stop GPS":"Share GPS",watching===o.id?"stopGPS()":"startGPS("+o.id+")"):""}
  ${rider && !past(o) ? "<p>Pick up · " + esc(o.pickup) + '</p><a target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(i === 5 ? o.address : o.pickup) + '">Navigate to ' + (i === 5 ? "customer" : "restaurant") + " ↗</a>" : ""}
  ${rider && i === 3 ? step(next, "Accept offer · " + gb(350 + o.tip)) + btn("Reject offer", "send('pass',{id:" + o.id + "})") : rider && [4, 5].includes(i) ? btn(i === 4 ? "Confirm pickup" : o.method === "Cash" ? "Cash collected · Deliver" : "Confirm delivery", "confirmTrip(" + o.id + ")", "cta") : ""}
  ${customer && i === 6 ? (o.review ? "<p>Reviewed · " + o.review.rating + " stars · " + esc(o.review.comment) + "</p>" + (o.review.reply ? "<p>Restaurant · " + esc(o.review.reply) + "</p>" : "") : btn("Leave review", "review(" + o.id + ")", "cta")) : ""}
@@ -2140,12 +1856,12 @@ button{min-height:44px} nav button{min-width:0}
     function shopBar(r) {
       return (
         shopGuide(r) +
-        `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + btn("Hours & radius", "hours()") + '<div class="row wrap">' + btn(r.manual ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.manual},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.manual},busy:${!r.busy}})`) + "</div>" : "Paused · Contact the pilot administrator to restore access."}</div>`
+        `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + btn("Hours & radius", "hours()") + '<div class="row wrap">' + btn(r.manual ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.manual},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.manual},busy:${!r.busy}})`) + "</div>" : "Paused · Contact the Bitepilot administrator to restore access."}</div>`
       );
     }
     function riderBar() {
       let r = list("riders")[0];
-      if(!r?.approved)return "<p>Paused · Contact the pilot administrator to resume.</p>";
+      if(!r?.approved)return "<p>Paused · Contact the Bitepilot administrator to resume.</p>";
 if(!r.vehicle)return '<section class="card audit"><h3>Approved · Set up deliveries</h3><p>1 · Confirm your vehicle. 2 · Go online to receive offers. Use the kitchen code at pickup and customer code at delivery.</p>'+["Bicycle","Car","Scooter"].map(v=>btn(v,"send('vehicle',{vehicle:'"+v+"'})")).join(" ")+"</section>";
 return r?.approved
         ? "<p>"+esc(r.vehicle)+" · "+(r.online?"Ready for offers":"Go online to activate deliveries")+"</p>"+row(
@@ -2221,7 +1937,7 @@ return r?.approved
           .filter((x) => !id || x.rid === id)
           .map(
             (x) =>
-              `<article class=card>★ ${x.rating} · ${x.sample ? "Sample review · " : ""}${esc(x.comment)}${x.reply ? "<p>Reply · " + esc(x.reply) + "</p>" : ""}${role === "restaurant" && !x.sample ? btn("Reply", "replyTo(" + x.order + ")") : ""}</article>`,
+              `<article class=card>★ ${x.rating} · ${esc(x.comment)}${x.reply ? "<p>Reply · " + esc(x.reply) + "</p>" : ""}${role === "restaurant" && !x.sample ? btn("Reply", "replyTo(" + x.order + ")") : ""}</article>`,
           )
           .join("") || "No reviews yet"
       );
@@ -2498,7 +2214,7 @@ function report() {
       let o = orderBy(id);
       pop(
         "Receipt #" + id,
-        `<section id=receipt><h2>${esc(o.shop)}</h2><small>Test order #${id} · ${time(o.date)}</small><p>${esc(o.address)}</p>${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + detailsFor(x.options.extras, x.options.note), gb(x.qty * x.price))).join("")}<hr>${breakdown({ s: o.items.reduce((s, x) => s + x.qty * x.price, 0), v: o.discount, shipping: o.shipping, fee: o.service })}${row("Tip", gb(o.tip))}${row("Total", gb(o.total))}<p>${esc(o.status)} · ${esc(o.method)} · ${esc(o.payment)}</p>${o.returned ? row("Cash returned", gb(o.returned)) : ""}${oldFee(o)}<small>Pilot receipt only. No VAT invoice issued.</small></section>` +
+        `<section id=receipt><h2>${esc(o.shop)}</h2><small>Order #${id} · ${time(o.date)}</small><p>${esc(o.address)}</p>${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + detailsFor(x.options.extras, x.options.note), gb(x.qty * x.price))).join("")}<hr>${breakdown({ s: o.items.reduce((s, x) => s + x.qty * x.price, 0), v: o.discount, shipping: o.shipping, fee: o.service })}${row("Tip", gb(o.tip))}${row("Total", gb(o.total))}<p>${esc(o.status)} · ${esc(o.method)} · ${esc(o.payment)}</p>${o.returned ? row("Cash returned", gb(o.returned)) : ""}${oldFee(o)}<small>No VAT invoice issued.</small></section>` +
           btn("Print / Save PDF", "window.print()", "cta"),
       );
     }
@@ -2514,18 +2230,42 @@ function report() {
         ? "<p class=tag>Historical order · no service fee at the time</p>"
         : "";
     }
-    function tracking(o) {
-      const shop = rest(o.rid),
-        src = data.zones?.[shop?.zone],
-        dst = data.zones?.[o.zone];
-      if (!src || !dst) return "<p>Map unavailable for this area</p>";
-      let bounds = [
-        Math.min(src[1], dst[1]) - 0.02,
-        Math.min(src[0], dst[0]) - 0.02,
-        Math.max(src[1], dst[1]) + 0.02,
-        Math.max(src[0], dst[0]) + 0.02,
-      ].join(",");
-      return `<details><summary>Tracking map · illustrative areas</summary><p>${esc(o.pickup)} → ${esc(o.zone)}</p><iframe title="Delivery area ${esc(o.zone)}" loading=lazy referrerpolicy=no-referrer src="https://www.openstreetmap.org/export/embed.html?bbox=${bounds}&amp;layer=mapnik&amp;marker=${dst.join(",")}"></iframe><small>Marker shows the approximate delivery area. No live GPS.</small><p><a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_bike&amp;route=${src.join(",")}%3B${dst.join(",")}" target=_blank rel=noopener>View illustrative route ↗</a></p></details>`;
+    let watching=0,watchId=null,previous=0;
+    const activeTrip=o=>["Assigned","Picked up"].includes(o.status);
+    async function stopGPS(remove=true){
+      let id=watching;watching=0;
+      if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;
+      if(remove&&id)await rpc("gps",{id,stop:true}).catch(()=>msg("Location will expire shortly"));
+      render()
+    }
+    function startGPS(id){
+      if(!navigator.geolocation)return msg("GPS unavailable. Continue with order updates.");
+      if(watching)return msg("Stop the current share first");
+      watching=id;previous=0;render();
+      watchId=navigator.geolocation.watchPosition(async p=>{
+        if(watching!==id||Date.now()-previous<5000)return;
+        previous=Date.now();
+        try{await rpc("gps",{id,lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy});if(watching!==id)await rpc("gps",{id,stop:true});else msg("Location shared with customer")}
+        catch{stopGPS();msg("Sharing stopped. Check your connection.")}
+      },()=>{stopGPS();msg("Location unavailable. Delivery updates still work.")},{enableHighAccuracy:true,timeout:30000,maximumAge:0})
+    }
+    function tracking(o){
+      if(!activeTrip(o))return "";
+      let x=list("locations").find(t=>t.oid===o.id);
+      if(!x||Date.now()-Date.parse(x.seen)>120000)return "<p>Location unavailable or expired. Follow order updates here.</p>";
+      let a=Number(x.lat),b=Number(x.lng);
+      return '<div class="card audit" data-seen="'+Date.parse(x.seen)+'"><b>Rider GPS</b><p>'+a.toFixed(5)+', '+b.toFixed(5)+' · ±'+Math.round(x.accuracy)+' m</p><small>Updated '+esc(time(x.seen))+'</small><a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/?mlat='+a+'&mlon='+b+'#map=16/'+a+'/'+b+'"> View position on map</a></div>'
+    }
+    setInterval(()=>document.querySelectorAll("[data-seen]").forEach(e=>{if(Date.now()-Number(e.dataset.seen)>120000)e.textContent="Location expired"}),2000)
+    window.addEventListener("pagehide",()=>{if(watching)stopGPS()})
+    async function pushToggle(){
+      try{
+        const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+        if(sub){await rpc("unsubscribe",{endpoint:sub.endpoint});await sub.unsubscribe();return msg("Notifications disabled")}
+        if(!data.vapid)return msg("Push unavailable. Use Inbox.");
+        let x=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:data.vapid});
+        await rpc("subscribe",x.toJSON());msg("Notifications enabled")
+      }catch{msg("Notifications unavailable. Use Inbox.")}
     }
     function shareMenu() {
       pop(
@@ -2577,7 +2317,7 @@ function report() {
             "35",
             "45",
           ]) +
-          "<small>Illustrative dietary data. Check allergies and halal status with the kitchen.</small>" +
+          "<small>Check allergies and halal status with the kitchen.</small>" +
           btn("Apply filters", "applyFilters()", "cta") +
           btn("Clear filters", "filters={};modal.close();resetSearch()"),
       );
@@ -2702,8 +2442,7 @@ function report() {
     }
     function join() {
       let a = list("applications")[0];
-      if (data.profile.email === "customer@bitepilot.example.com")
-        return "<p>To apply as a rider or restaurant, create a dedicated customer account. This login is shared.</p>";
+      
       return (
         "<h3>Partner with Bitepilot</h3>" +
         (a?.state==="Declined"?"<p>Declined · Check your details and apply again.</p>":"")+
@@ -2718,7 +2457,7 @@ function report() {
       let shop = kind === "restaurant";
       pop(
         "Apply as " + kind,
-        "<p>Use a separate test account. Approval converts this account into a " +
+        "<p>Use a separate account. Approval converts this account into a " +
           kind +
           " login.</p>" +
           field("biz", shop ? "Restaurant name" : "Rider name") +
@@ -3135,7 +2874,7 @@ function report() {
         step === 1
           ? field("biz", "Restaurant name", onboarding.name, "maxlength=60") +
             field("detail", "Cuisine", onboarding.detail, "maxlength=80") +
-            "<p>Approval converts this test login to a restaurant account.</p>"
+            "<p>Approval converts this login to a restaurant account.</p>"
           : step === 2
             ? field(
                 "pickup",
