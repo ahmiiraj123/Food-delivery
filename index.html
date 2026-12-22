@@ -460,7 +460,7 @@
         const controller = new AbortController();
         const timeout = setTimeout(
           () => controller.abort(),
-          retry ? 14000 : 40000,
+          retry ? (url.includes('/auth/') ? 45000 : 20000) : 45000,
         );
         try {
           let r = await fetch(url, { ...options, signal: controller.signal });
@@ -538,16 +538,17 @@
         "https://ep-snowy-mouse-bg1lw6zo.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1/rpc/pilot",
       catalog = {
         role: null,
-        saved: null,
         dishes: [
           {
             id: 1,
+            diet: "Beef",
             name: "Classic burger",
-            photo: null,
+            photo: "1",
             price: 899,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Mains",
+            calories: 610,
+            allergens: "Wheat, milk, egg",
             available: true,
             category_id: null,
             description: "Grilled burger with house sauce",
@@ -555,12 +556,14 @@
           },
           {
             id: 2,
+            diet: "Chicken",
             name: "Chicken biryani",
-            photo: null,
+            photo: "2",
             price: 1099,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Mains",
+            calories: 720,
+            allergens: "Milk",
             available: true,
             category_id: null,
             description: "Spiced rice and chicken",
@@ -568,12 +571,14 @@
           },
           {
             id: 3,
+            diet: "Vegetarian",
             name: "Margherita",
-            photo: null,
+            photo: "3",
             price: 999,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Pizza",
+            calories: 840,
+            allergens: "Wheat, milk",
             available: true,
             category_id: null,
             description: "Tomato and mozzarella",
@@ -581,12 +586,14 @@
           },
           {
             id: 4,
+            diet: "Beef",
             name: "Double smash",
-            photo: null,
+            photo: "1",
             price: 1250,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Mains",
+            calories: 910,
+            allergens: "Wheat, milk, mustard",
             available: true,
             category_id: null,
             description: "Two beef patties, cheddar and pickles",
@@ -594,12 +601,14 @@
           },
           {
             id: 5,
+            diet: "Vegetarian",
             name: "Garlic bread",
-            photo: null,
+            photo: "9",
             price: 425,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Sides",
+            calories: 350,
+            allergens: "Wheat, milk",
             available: true,
             category_id: null,
             description: "Fresh parsley and olive oil",
@@ -607,12 +616,14 @@
           },
           {
             id: 6,
+            diet: "Vegan",
             name: "Chana masala",
-            photo: null,
+            photo: "2",
             price: 850,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Mains",
+            calories: 490,
+            allergens: "Check with kitchen",
             available: true,
             category_id: null,
             description: "Chickpeas, ginger and cumin",
@@ -620,12 +631,14 @@
           },
           {
             id: 7,
+            diet: "Vegetarian",
             name: "Funghi",
-            photo: null,
+            photo: "3",
             price: 1150,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Pizza",
+            calories: 820,
+            allergens: "Wheat, milk",
             available: true,
             category_id: null,
             description: "Wild mushrooms and fresh thyme",
@@ -633,12 +646,14 @@
           },
           {
             id: 8,
+            diet: "Pork",
             name: "Diavola",
-            photo: null,
+            photo: "9",
             price: 1299,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Pizza",
+            calories: 920,
+            allergens: "Wheat, milk",
             available: true,
             category_id: null,
             description: "Spicy salami, chilli and mozzarella",
@@ -646,12 +661,14 @@
           },
           {
             id: 9,
+            diet: "Chicken",
             name: "Crispy chicken",
-            photo: null,
+            photo: "1",
             price: 1049,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Mains",
+            calories: 680,
+            allergens: "Wheat, milk, egg",
             available: true,
             category_id: null,
             description: "Buttermilk chicken and slaw",
@@ -659,12 +676,14 @@
           },
           {
             id: 10,
+            diet: "Vegan",
             name: "Skin-on fries",
-            photo: null,
+            photo: "6",
             price: 350,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Sides",
+            calories: 325,
+            allergens: "Check shared fryer",
             available: true,
             category_id: null,
             description: "Sea salt and rosemary",
@@ -672,12 +691,14 @@
           },
           {
             id: 11,
+            diet: "Vegetarian",
             name: "Garlic naan",
-            photo: null,
+            photo: "7",
             price: 295,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Sides",
+            calories: 330,
+            allergens: "Wheat, milk",
             available: true,
             category_id: null,
             description: "Tandoor baked with coriander",
@@ -685,48 +706,119 @@
           },
           {
             id: 12,
+            diet: "Chicken",
             name: "Butter chicken",
-            photo: null,
+            photo: "2",
             price: 1295,
             menu_id: null,
-            calories: null,
-            allergens: null,
+            section: "Mains",
+            calories: 750,
+            allergens: "Milk, nuts",
             available: true,
             category_id: null,
             description: "Creamy tomato curry with basmati",
             restaurant_id: 2,
           },
+          {
+            id: 13,
+            diet: "Vegan",
+            name: "Edamame",
+            photo: "5",
+            price: 375,
+            menu_id: null,
+            section: "Sides",
+            calories: 175,
+            allergens: "Soy",
+            available: true,
+            category_id: null,
+            description: "Salted soy beans",
+            restaurant_id: 5,
+          },
+          {
+            id: 14,
+            diet: "Fish",
+            name: "Salmon sushi",
+            photo: "4",
+            price: 1290,
+            menu_id: null,
+            section: "Sushi",
+            calories: 510,
+            allergens: "Fish, soy, wheat",
+            available: true,
+            category_id: null,
+            description: "Salmon nigiri, maki and ginger",
+            restaurant_id: 5,
+          },
+          {
+            id: 17,
+            diet: "Vegan",
+            name: "Avocado maki",
+            photo: "4",
+            price: 650,
+            menu_id: null,
+            section: "Sushi",
+            calories: 310,
+            allergens: "Sesame, soy",
+            available: true,
+            category_id: null,
+            description: "Avocado, rice and toasted sesame",
+            restaurant_id: 5,
+          },
         ],
-        orders: null,
         promos: [{ code: "WELCOME10", active: true, percent: 10 }],
         riders: null,
         created: null,
-        reviews: null,
+        service: 49,
         restaurants: [
           {
             id: 1,
+            eta: 30,
             fee: 199,
+            busy: false,
             name: "Flame & Bun",
             open: true,
+            rate: 15,
+            pickup: "Ilford Station, London",
             cuisine: "Burgers",
             minimum: 1000,
             approved: true,
           },
           {
             id: 2,
+            eta: 30,
             fee: 199,
+            busy: false,
             name: "Spice District",
             open: true,
+            rate: 15,
+            pickup: "Gants Hill Station, London",
             cuisine: "Indian",
             minimum: 1000,
             approved: true,
           },
           {
             id: 3,
+            eta: 30,
             fee: 199,
+            busy: false,
             name: "Little Napoli",
             open: true,
+            rate: 15,
+            pickup: "Barkingside Station, London",
             cuisine: "Pizza",
+            minimum: 1000,
+            approved: true,
+          },
+          {
+            id: 5,
+            eta: 35,
+            fee: 199,
+            busy: false,
+            name: "Nori Lane",
+            open: true,
+            rate: 15,
+            pickup: "Redbridge Station, London",
+            cuisine: "Japanese",
             minimum: 1000,
             approved: true,
           },
@@ -1046,6 +1138,13 @@
           btn("Keep current basket", "modal.close()") +
           btn("Replace basket", "commitCart(pending,true);go('Basket')", "cta"),
       );
+    }
+    function shopPhoto(id) {
+      return rest(id)?.cuisine === "Japanese"
+        ? 4
+        : rest(id)?.cuisine === "Salads"
+          ? 5
+          : id;
     }
     function photo(n, cls = "thumb") {
       return (
@@ -1498,7 +1597,7 @@
         rs
           .map(
             (r) =>
-              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${photo(r.id, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${gb(r.fee)} delivery · ${gb(r.minimum)} min</small></p>${row(rating(r) ? "★ " + rating(r).toFixed(1) : "New", btn("View menu →", "go(" + r.id + ")"))}</article>`,
+              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${photo(shopPhoto(r.id), "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${gb(r.fee)} delivery · ${gb(r.minimum)} min</small></p>${row(rating(r) ? "★ " + rating(r).toFixed(1) : "New", btn("View menu →", "go(" + r.id + ")"))}</article>`,
           )
           .join("") +
         "</div><small>Public pilot · Sample photos and times. Use fictional details.</small>";
@@ -1518,7 +1617,7 @@
       );
       main.innerHTML =
         row(btn("← Back", "backMenu()"), btn("Share menu", "shareMenu()")) +
-        photo(id, "banner") +
+        photo(shopPhoto(id), "banner") +
         `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${gb(r.fee)} delivery</p><small>Illustrative menu. Dietary and calorie data are samples. Confirm allergies with the kitchen.</small>` +
         [...new Set(ds.map((d) => d.section))]
           .map(
@@ -1528,7 +1627,7 @@
                 .filter((d) => d.section === c)
                 .map(
                   (d) =>
-                    `<button class="card dish" onclick="choose(${d.id})">${photo(+d.photo || id)}<strong>${esc(d.name)}</strong><p>${esc(d.description)}</p>${info(d)}<span class=row><b>${gb(d.price)}</b><span class=tag>Add +</span></span></button>`,
+                    `<button class="card dish" onclick="choose(${d.id})">${photo(+d.photo || shopPhoto(id))}<strong>${esc(d.name)}</strong><p>${esc(d.description)}</p>${info(d)}<span class=row><b>${gb(d.price)}</b><span class=tag>Add +</span></span></button>`,
                 )
                 .join("") +
               "</div>",
@@ -1711,7 +1810,7 @@
           [51.576, 0.045],
           [51.575, 0.029],
         ],
-        xy = pos[o.rid - 1] || pos[0];
+        xy = pos[shopPhoto(o.rid) - 1] || pos[0];
       const pin = o.status === "Picked up" ? [51.573, 0.075] : xy;
       return `<details ontoggle="if(this.open&&!this.querySelector('iframe').src)this.querySelector('iframe').src=this.dataset.url" data-url="https://www.openstreetmap.org/export/embed.html?bbox=0.015,51.54,0.115,51.61&amp;layer=mapnik&amp;marker=${pin.join(",")}"><summary>Tracking map · sample location</summary><iframe title="Illustrative London route" referrerpolicy=no-referrer></iframe><small>Illustrative position based on order stage. No rider GPS.</small></details>`;
     }
@@ -1850,12 +1949,12 @@
                 "Bowl",
                 "Pizza",
               ].map((x, i) => [i + 1, x]),
-              d.photo || id,
+              d.photo || shopPhoto(id),
               "onchange=\"$('preview').innerHTML=photo(+this.value)\"",
             ),
           ) +
           "<div id=preview>" +
-          photo(+d.photo || id) +
+          photo(+d.photo || shopPhoto(id)) +
           "</div>" +
           field("diet", "Diet", d.diet) +
           field("allergens", "Allergens", d.allergens) +
