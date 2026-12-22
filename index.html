@@ -433,7 +433,61 @@
       flex-basis: 100%;
       border-radius: 10px;
     }
+    .food {
+      animation: none;
+      background-image: var(--meals);
+      background-size: 500% 500%;
+      aspect-ratio: 1;
+      height: auto;
+    }
+    .food.wide,
+    .food.banner {
+      aspect-ratio: auto;
+      height: 100%;
+      background-size: 500% auto;
+    }
+    .food.banner {
+      height: 200px;
+    }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .opt input {
+      width: 20px;
+      height: 20px;
+      margin: 4px;
+    }
+    #account {
+      max-width: 36%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    nav button {
+      font-size: clamp(10px, 2.75vw, 14px);
+    }
+    article.card > button:not(.cta) {
+      margin: 4px 4px 3px 0;
+    }
+    @media print {
+      body > *:not(dialog),
+      dialog > div:first-child,
+      dialog button {
+        display: none !important;
+      }
+      dialog {
+        display: block;
+        position: static;
+        max-height: none;
+        border: 0;
+      }
+      dialog::backdrop {
+        background: white;
+      }
+    }
   </style>
+  <script defer src="meals.js"></script>
   <script defer src="photos.js"></script>
   <header>
     <button class="logo" onclick="go(home())">bitepilot.</button
@@ -460,7 +514,7 @@
         const controller = new AbortController();
         const timeout = setTimeout(
           () => controller.abort(),
-          retry ? (url.includes('/auth/') ? 45000 : 20000) : 45000,
+          retry ? (url.includes("/auth/") ? 45000 : 20000) : 45000,
         );
         try {
           let r = await fetch(url, { ...options, signal: controller.signal });
@@ -1041,29 +1095,32 @@
         .join("");
     }
     function approvals() {
-      return ["restaurants", "riders"]
-        .map((t) =>
-          list(t)
-            .map((x) =>
-              row(
-                esc(x.name || "Rider #" + x.id) +
-                  " · " +
-                  (x.approved ? "Approved" : "Paused"),
-                btn(
-                  x.approved ? "Pause" : "Approve",
-                  "send('approve',{id:" +
-                    x.id +
-                    ",type:'" +
-                    t.slice(0, -1) +
-                    "',value:" +
-                    !x.approved +
-                    "})",
+      return (
+        applications() +
+        ["restaurants", "riders"]
+          .map((t) =>
+            list(t)
+              .map((x) =>
+                row(
+                  esc(x.name || "Rider #" + x.id) +
+                    " · " +
+                    (x.approved ? "Approved" : "Paused"),
+                  btn(
+                    x.approved ? "Pause" : "Approve",
+                    "send('approve',{id:" +
+                      x.id +
+                      ",type:'" +
+                      t.slice(0, -1) +
+                      "',value:" +
+                      !x.approved +
+                      "})",
+                  ),
                 ),
-              ),
-            )
-            .join(""),
-        )
-        .join("");
+              )
+              .join(""),
+          )
+          .join("")
+      );
     }
     function promos() {
       return (
@@ -1122,7 +1179,18 @@
         rid = dish(id).restaurant_id;
       if (!Number.isInteger(qty) || qty < 1 || qty > 20)
         return msg("Choose 1–20");
-      pending = [{ id, rid, qty, large: !!val("size"), note: val("note") }];
+      pending = [
+        {
+          id,
+          rid,
+          qty,
+          extras: [...document.querySelectorAll(".extra:checked")].map(
+            (e) => +e.value,
+          ),
+          large: !!val("size"),
+          note: val("note"),
+        },
+      ];
       if (cart.length && cart[0].rid !== rid) return replacePrompt();
       commitCart([...cart, ...pending]);
       msg("Added to basket");
@@ -1168,6 +1236,7 @@
     });
     function route() {
       let h = location.hash.slice(1);
+      if (h === "Inbox") return h;
       return /^restaurant\/\d+$/.test(h)
         ? +h.split("/")[1]
         : tabs().includes(h)
@@ -1186,7 +1255,8 @@
     function go(p, replace = false) {
       if (modal.open) modal.close();
       if (typeof p === "number" && home() !== "Explore") p = home();
-      if (typeof p === "string" && !tabs().includes(p)) p = home();
+      if (typeof p === "string" && p !== "Inbox" && !tabs().includes(p))
+        p = home();
       const hash = "#" + (typeof p === "number" ? "restaurant/" + p : p);
       if (location.hash !== hash)
         history[replace ? "replaceState" : "pushState"](
@@ -1205,9 +1275,25 @@
     }
     function savePlace(id) {
       if (!role) return login(page, id);
-      send(list("saved").includes(id) ? "remove" : "save", { id });
+      if (list("saved").includes(id))
+        return confirmAction(
+          "Remove favourite?",
+          rest(id).name,
+          "send('remove',{id:" + id + "})",
+          "Remove favourite",
+        );
+      send("save", { id });
+    }
+    function clearBasket() {
+      confirmAction(
+        "Clear basket?",
+        "All items, your promo and tip will be removed.",
+        "commitCart([])",
+        "Confirm clear",
+      );
     }
     function clearFilter() {
+      filters = {};
       query = "";
       filter = "All";
       sortBy = "Recommended";
@@ -1224,19 +1310,6 @@
       promo = match.code;
       render();
       msg(promo + " applied · " + match.percent + "% off food");
-    }
-    function totals() {
-      let r = rest(cart[0].rid),
-        s = cart.reduce(
-          (a, x) =>
-            a + ((dish(x.id)?.price || 0) + (x.large ? 200 : 0)) * x.qty,
-          0,
-        );
-      let active = list("promos").find((x) => x.active && x.code === promo);
-      if (!active) promo = "";
-      let v = Math.round((s * (active?.percent || 0)) / 100),
-        fee = data.service || 0;
-      return { r, s, v, fee, total: s - v + (r?.fee || 0) + fee + tip };
     }
     function basket() {
       if (!cart.length)
@@ -1256,9 +1329,10 @@
                 esc(dish(x.id)?.name || "Unavailable") +
                   (x.large ? " · Large" : "") +
                   "<br><small>" +
+                  extraLabel(optionsFor(x)) +
                   esc(x.note) +
                   "</small>",
-                gb(((dish(x.id)?.price || 0) + (x.large ? 200 : 0)) * x.qty) +
+                gb(price(x) * x.qty) +
                   " " +
                   btn("−", "adjust(" + i + ",-1)") +
                   " " +
@@ -1269,7 +1343,7 @@
           )
           .join("") +
         '<div class="row wrap">' +
-        btn("Clear basket", "commitCart([])") +
+        btn("Clear basket", "clearBasket()") +
         btn("Add more", "go(" + cart[0].rid + ")") +
         "</div><div class=row>" +
         input("code", "Promo code", promo) +
@@ -1281,10 +1355,7 @@
               btn("Remove", "promo='';render()"),
             )
           : "") +
-        row("Subtotal", gb(s)) +
-        row("Discount", "−" + gb(v)) +
-        row("Delivery", gb(r?.fee || 0)) +
-        row("Service fee", gb(fee)) +
+        breakdown(totals()) +
         '<p>Rider tip</p><div class="row wrap">' +
         [0, 100, 200, 300]
           .map((n) =>
@@ -1296,13 +1367,16 @@
           )
           .join("") +
         "</div><hr>" +
-        row("Total", gb(total)) +
-        (!r?.approved || !r.open
+        row(
+          postcode ? "Total" : "Estimated total",
+          total == null ? "Change postcode" : gb(total),
+        ) +
+        (!r?.approved || !(r.manual ?? r.open)
           ? "Restaurant unavailable"
           : cart.some((x) => !dish(x.id)?.available)
             ? "Remove unavailable items"
             : s < r.minimum
-              ? "Add " + gb(r.minimum - s) + " to reach minimum"
+              ? suggest(r, s)
               : btn(
                   "Checkout",
                   role ? "checkout()" : "login('Basket')",
@@ -1409,25 +1483,24 @@
         nav.innerHTML = "";
         return;
       }
-      account.textContent = role || "Sign in";
-      account.onclick = () =>
-        role
-          ? pop(
-              "Signed in as " + role,
-              "<p>" +
-                esc(data.profile?.email) +
-                "</p>" +
-                btn("Sign out", "logout()", "cta"),
-            )
-          : login();
+      account.textContent = role ? data.profile.name : "Sign in";
+      account.title = role ? data.profile.email : "Sign in";
+      account.onclick = role ? accountInfo : () => login();
       $("location").innerHTML =
         home() === "Explore"
           ? btn(esc(postcode || "London · UK") + " ▾", "pickPost()")
-          : "London";
+          : esc(
+              role === "restaurant"
+                ? list("restaurants")[0]?.zone
+                : postcode || role,
+            );
       nav.innerHTML = tabs()
+        .concat(role ? ["Inbox"] : [])
         .map((t) =>
           btn(
-            t +
+            (t === "Inbox" && list("alerts").some((n) => !n.read)
+              ? "Inbox •"
+              : t) +
               (t === "Basket" ? " " + cart.reduce((a, b) => a + b.qty, 0) : ""),
             "go('" + t + "')",
             page === t ? "on" : "",
@@ -1455,6 +1528,13 @@
                 'oninput="query=this.value;cards()" type=search',
               ) +
               "<div id=chips class=chips></div>" +
+              btn(
+                "Filters" +
+                  (Object.keys(filters).length
+                    ? " (" + Object.keys(filters).length + ")"
+                    : ""),
+                "filterPanel()",
+              ) +
               row(
                 "<small>Under £10 = at least one dish below £10</small>",
                 select(
@@ -1498,6 +1578,7 @@
             Earnings: report,
             Reviews: reviewsPage,
             Profile: profile,
+            Inbox: inbox,
             Settings: settings,
           }[page] || orders
         )() +
@@ -1525,7 +1606,7 @@
     }
     const eta = (r) => (r.eta || 30) + (r.busy ? 15 : 0),
       rating = (r) => {
-        let rr = list("reviews").filter((x) => x.rid === r.id);
+        let rr = list("reviews").filter((x) => +x.rid === +r.id);
         return rr.length ? rr.reduce((s, x) => s + x.rating, 0) / rr.length : 0;
       };
     function statusLine(r) {
@@ -1559,16 +1640,7 @@
           (saved
             ? list("saved").includes(r.id)
             : list("dishes").some(
-                (d) =>
-                  d.available &&
-                  d.restaurant_id === r.id &&
-                  (filter === "All" ||
-                    filter === r.cuisine ||
-                    (filter === "Under £10" && d.price < 1000)) &&
-                  [r.name, r.cuisine, d.name, d.description, d.diet]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(query.toLowerCase()),
+                (d) => d.available && d.restaurant_id === r.id && matches(d, r),
               )),
       );
       if (!saved)
@@ -1576,12 +1648,13 @@
           sortBy === "Fastest"
             ? eta(a) - eta(b)
             : sortBy === "Delivery fee"
-              ? a.fee - b.fee
+              ? (rate(a).shipping ?? 99999) - (rate(b).shipping ?? 99999)
               : sortBy === "Rating"
                 ? rating(b) - rating(a)
                 : a.id - b.id,
         );
       $("results").innerHTML =
+        (saved ? "" : dishResults(rs)) +
         (!rs.length
           ? "<h3>" +
             (saved ? "No saved restaurants" : "No matches") +
@@ -1597,13 +1670,13 @@
         rs
           .map(
             (r) =>
-              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${photo(shopPhoto(r.id), "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${gb(r.fee)} delivery · ${gb(r.minimum)} min</small></p>${row(rating(r) ? "★ " + rating(r).toFixed(1) : "New", btn("View menu →", "go(" + r.id + ")"))}</article>`,
+              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${cover(r, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${rate(r).text} delivery · ${gb(r.minimum)} min</small></p>${row(rating(r) ? "★ " + rating(r).toFixed(1) : "New", btn("View menu →", "go(" + r.id + ")"))}</article>`,
           )
           .join("") +
         "</div><small>Public pilot · Sample photos and times. Use fictional details.</small>";
     }
     function info(d) {
-      return `<small>${esc(d.diet || "Diet unconfirmed")} · ${d.calories ? d.calories + " kcal" : "Calories unknown"}<br>Allergens · ${esc(d.allergens || "Ask kitchen")}</small>`;
+      return `<small>${(d.halal ? "Halal · " : "") + esc(d.diet || "Diet unconfirmed")} · ${d.calories ? d.calories + " kcal" : "Calories unknown"}<br>Allergens · ${esc(d.allergens || "Ask kitchen")}</small>`;
     }
     function menu(id) {
       let r = rest(id);
@@ -1617,8 +1690,9 @@
       );
       main.innerHTML =
         row(btn("← Back", "backMenu()"), btn("Share menu", "shareMenu()")) +
-        photo(shopPhoto(id), "banner") +
-        `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${gb(r.fee)} delivery</p><small>Illustrative menu. Dietary and calorie data are samples. Confirm allergies with the kitchen.</small>` +
+        cover(r, "banner") +
+        opening(r) +
+        `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${rate(r).text} delivery</p><small>Illustrative menu. Dietary and calorie data are samples. Confirm allergies with the kitchen.</small>` +
         [...new Set(ds.map((d) => d.section))]
           .map(
             (c) =>
@@ -1627,7 +1701,7 @@
                 .filter((d) => d.section === c)
                 .map(
                   (d) =>
-                    `<button class="card dish" onclick="choose(${d.id})">${photo(+d.photo || shopPhoto(id))}<strong>${esc(d.name)}</strong><p>${esc(d.description)}</p>${info(d)}<span class=row><b>${gb(d.price)}</b><span class=tag>Add +</span></span></button>`,
+                    `<button class="card dish" onclick="choose(${d.id})">${tile(d.tile)}<strong>${esc(d.name)}</strong><p>${esc(d.description)}</p>${info(d)}<span class=row><b>${gb(d.price)}</b><span class=tag>Add +</span></span></button>`,
                 )
                 .join("") +
               "</div>",
@@ -1635,20 +1709,6 @@
           .join("") +
         "<h2>Reviews</h2>" +
         reviewsPage(id);
-    }
-    async function shareMenu() {
-      try {
-        if (navigator.share) await navigator.share({ url: location.href });
-        else {
-          await navigator.clipboard.writeText(location.href);
-          msg("Menu link copied");
-        }
-      } catch {
-        pop(
-          "Copy menu link",
-          input("link", "Menu link", location.href, "readonly"),
-        );
-      }
     }
     function choose(id) {
       let d = dish(id);
@@ -1665,6 +1725,19 @@
               ["large", "Large · +£2"],
             ]),
           ) +
+          list("extras")
+            .filter((m) => m.dish_id === id)
+            .map(
+              (m) =>
+                '<label class=opt><input type=checkbox class=extra value="' +
+                m.id +
+                '">' +
+                esc(m.name) +
+                " +" +
+                gb(m.price) +
+                "</label>",
+            )
+            .join("") +
           input("note", "Kitchen note", "", "maxlength=100") +
           row(
             "Quantity",
@@ -1674,7 +1747,7 @@
               btn("+", "$('qty').stepUp()") +
               "</span>",
           ) +
-          (rest(d.restaurant_id)?.open
+          ((rest(d.restaurant_id)?.manual ?? rest(d.restaurant_id)?.open)
             ? btn("Add to basket", "add(" + id + ")", "cta")
             : "Closed"),
       );
@@ -1682,24 +1755,25 @@
 
     function profile() {
       return (
-        `<div class=card>${field("full", "Name", data.profile.name)}${field("phone", "Phone", data.profile.phone)}${btn("Save profile", "send('profile',{name:val('full'),phone:val('phone')})")}</div><h3>Saved addresses</h3>` +
-        list("addresses")
-          .map((x) =>
-            row(
-              esc(x.address + ", " + x.postcode),
-              btn("Remove", "send('forget',{id:" + x.id + "})"),
+        join() +
+        (`<p>${esc(data.profile.email)}</p><div class=card>${field("full", "Name", data.profile.name)}${field("phone", "Phone", data.profile.phone)}${btn("Save profile", "send('profile',{name:val('full'),phone:val('phone')})")}</div><h3>Saved addresses</h3>` +
+          list("addresses")
+            .map((x) =>
+              row(
+                esc(x.address + ", " + x.postcode),
+                btn("Remove", "send('forget',{id:" + x.id + "})"),
+              ),
+            )
+            .join("") +
+          btn(
+            "Add address",
+            "pop('New test address',addressFields()+btn('Save address',\"saveAddress()\",'cta'))".replace(
+              '"saveAddress()"',
+              "'saveAddress()'",
             ),
-          )
-          .join("") +
-        btn(
-          "Add address",
-          "pop('New test address',addressFields()+btn('Save address',\"saveAddress()\",'cta'))".replace(
-            '"saveAddress()"',
-            "'saveAddress()'",
-          ),
-          "cta",
-        ) +
-        btn("Sign out", "logout()")
+            "cta",
+          ) +
+          btn("Sign out", "logout()"))
       );
     }
     function addressFields() {
@@ -1715,11 +1789,12 @@
       let a = list("addresses").find((x) => x.id === +val("book"));
       $("street").value = a?.address || "";
       $("postcode").value = a?.postcode || postcode;
+      refreshBill();
     }
     function checkout() {
       let { total } = totals();
       pop(
-        "Checkout · " + gb(total),
+        "Checkout",
         "<p>Enter fictional details only.</p>" +
           (list("addresses").length
             ? label(
@@ -1750,16 +1825,23 @@
             "Payment",
             `<select id=method><option>Cash on delivery</option><option ${stripe ? "" : "disabled"} value=Stripe>Stripe test card ${stripe ? "" : "· unavailable"}</option></select>`,
           ) +
-          btn("Place order · " + gb(total), "place()", "cta"),
+          '<div id=bill></div><button id=submitOrder class=cta onclick="place()">Place order</button>',
       );
+      $("postcode").oninput = refreshBill;
+      refreshBill();
     }
     function place() {
-      let { r, total } = totals(),
+      let { r, total, shipping, fee } = totals(val("postcode")),
         method = val("method"),
         scheduled = val("later") ? new Date(val("later")).toISOString() : null;
+      if (!zoneFor(val("postcode")))
+        return msg("Enter a street address and UK postcode");
+      if (total == null) return msg("Outside delivery area");
       send(
         "order",
         {
+          shipping,
+          service: fee,
           method,
           id: r.id,
           tip,
@@ -1796,23 +1878,12 @@
         rid: o.rid,
         qty: x.qty,
         large: x.options.large,
+        extras: (x.options.extras || []).map((m) => m.id),
         note: x.options.note || "",
       }));
       if (cart.length) return replacePrompt();
       commitCart(pending, true);
       go("Basket");
-    }
-    function tracking(o) {
-      const pos = [
-          [51.559, 0.069],
-          [51.577, 0.066],
-          [51.586, 0.089],
-          [51.576, 0.045],
-          [51.575, 0.029],
-        ],
-        xy = pos[shopPhoto(o.rid) - 1] || pos[0];
-      const pin = o.status === "Picked up" ? [51.573, 0.075] : xy;
-      return `<details ontoggle="if(this.open&&!this.querySelector('iframe').src)this.querySelector('iframe').src=this.dataset.url" data-url="https://www.openstreetmap.org/export/embed.html?bbox=0.015,51.54,0.115,51.61&amp;layer=mapnik&amp;marker=${pin.join(",")}"><summary>Tracking map · sample location</summary><iframe title="Illustrative London route" referrerpolicy=no-referrer></iframe><small>Illustrative position based on order stage. No rider GPS.</small></details>`;
     }
     function orders() {
       let all = list("orders"),
@@ -1843,14 +1914,14 @@
  ${!past(o) && o.eta ? "<p>ETA · " + time(o.eta) + (Date.parse(o.eta) < Date.now() ? " · Running late" : "") + "</p>" : ""}
  ${customer && !past(o) ? (o.rider ? row(photo(10, "avatar"), esc(o.rider)) : "<p>Waiting for a rider</p>") + tracking(o) : ""}
  ${o.pin ? "<p class=tag>" + (restaurant ? "Pickup" : "Delivery") + " code · " + o.pin + "</p>" : ""}
- ${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + " " + esc(x.options.note), gb(x.price * x.qty))).join("")}<hr>
+ ${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + " " + esc(x.options.note) + extraLabel(x.options.extras), gb(x.price * x.qty))).join("")}<hr>
  <small>Delivery ${gb(o.shipping)} · Service ${gb(o.service)} · Tip ${gb(o.tip)} · Discount ${gb(o.discount)}</small>
- ${row(o.method + " · " + o.payment, gb(o.total))}
+ ${row(o.method + " · " + o.payment, gb(o.total))}${orderActions(o)}
  ${customer && s === "Awaiting payment" ? btn("Pay with Stripe", "pay(" + o.id + ")", "cta") : ""}
  ${restaurant && i === 0 ? btn("Accept order", "prep(" + o.id + ")", "cta") + step("Cancelled", "Reject order") : restaurant && i > 0 && i < 3 ? step(next, i === 1 ? "Start preparing" : "Ready for pickup") : ""}
  ${admin && i >= 0 && i <= 3 ? step("Cancelled", "Cancel order") : ""}
  ${admin && o.payment === "Collected" ? btn("Record cash refund", "refund(" + o.id + ")") : ""}
- ${admin && [4, 5].includes(i) ? btn("Reset confirmation codes", "send('resetcodes',{id:" + o.id + "})") : ""}
+ ${admin && [4, 5].includes(i) ? btn("Unlock attempts", "send('resetcodes',{id:" + o.id + "})") : ""}
  ${rider && !past(o) ? "<p>Pick up · " + esc(o.pickup) + '</p><a target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(i === 5 ? o.address : o.pickup) + '">Navigate to ' + (i === 5 ? "customer" : "restaurant") + " ↗</a>" : ""}
  ${rider && i === 3 ? step(next, "Accept offer · " + gb(350 + o.tip)) + btn("Reject offer", "send('pass',{id:" + o.id + "})") : rider && [4, 5].includes(i) ? btn(i === 4 ? "Confirm pickup" : o.method === "Cash" ? "Cash collected · Deliver" : "Confirm delivery", "confirmTrip(" + o.id + ")", "cta") : ""}
  ${customer && i === 6 ? (o.review ? "<p>Reviewed · " + o.review.rating + " stars · " + esc(o.review.comment) + "</p>" + (o.review.reply ? "<p>Restaurant · " + esc(o.review.reply) + "</p>" : "") : btn("Leave review", "review(" + o.id + ")", "cta")) : ""}
@@ -1907,7 +1978,7 @@
       );
     }
     function shopBar(r) {
-      return `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + '<div class="row wrap">' + btn(r.open ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.open},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.open},busy:${!r.busy}})`) + "</div>" : "Pending approval"}</div>`;
+      return `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + btn("Hours & radius", "hours()") + '<div class="row wrap">' + btn(r.manual ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.manual},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.manual},busy:${!r.busy}})`) + "</div>" : "Pending approval"}</div>`;
     }
     function riderBar() {
       let r = list("riders")[0];
@@ -1938,23 +2009,13 @@
             "Menu photo",
             select(
               "picture",
-              [
-                "Burger",
-                "Curry",
-                "Margherita",
-                "Sushi",
-                "Salad",
-                "Fries",
-                "Samosas",
-                "Bowl",
-                "Pizza",
-              ].map((x, i) => [i + 1, x]),
-              d.photo || shopPhoto(id),
-              "onchange=\"$('preview').innerHTML=photo(+this.value)\"",
+              tiles.map((x, i) => [i + 1, x]),
+              d.tile || 1,
+              "onchange=\"$('preview').innerHTML=tile(+this.value)\"",
             ),
           ) +
           "<div id=preview>" +
-          photo(+d.photo || shopPhoto(id)) +
+          tile(d.tile) +
           "</div>" +
           field("diet", "Diet", d.diet) +
           field("allergens", "Allergens", d.allergens) +
@@ -1982,6 +2043,7 @@
         description: val("desc"),
         available: val("avail") === "yes",
         section: val("section"),
+        tile: +val("picture"),
         photo: +val("picture"),
         diet: val("diet"),
         allergens: val("allergens"),
@@ -2064,6 +2126,7 @@
               ) +
               "<small>" +
               esc(o.shop) +
+              oldFee(o) +
               (role === "rider"
                 ? " · Tip " + gb(o.tip)
                 : role === "restaurant"
@@ -2108,6 +2171,505 @@
           )
           .join("")
       );
+    }
+
+    const tiles = [
+      "Classic burger",
+      "Double smash",
+      "Skin-on fries",
+      "Crispy chicken",
+      "Chicken biryani",
+      "Butter chicken",
+      "Garlic naan",
+      "Chana masala",
+      "Margherita",
+      "Diavola",
+      "Garlic bread",
+      "Funghi",
+      "Salmon sushi",
+      "Avocado maki",
+      "Edamame",
+      "Harvest bowl",
+      "Garden salad",
+      "Tahini slaw",
+      "Beef tacos",
+      "Chips & guacamole",
+      "Cheese quesadilla",
+      "Dark chocolate brownie",
+      "Strawberry cheesecake",
+      "Blueberry pancakes",
+      "Iced coffee",
+    ];
+    function tile(n, cls = "thumb") {
+      let i = (+n || 1) - 1;
+      return `<span role=img aria-label="${esc(tiles[i])}" class="shot ${cls} food" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 25}%"></span>`;
+    }
+    const zoneFor = (p) =>
+      p
+        .trim()
+        .toUpperCase()
+        .replace(/\s/g, "")
+        .match(/^([A-Z]{1,2}\d{1,2})[A-Z]?\d[A-Z]{2}$/)?.[1];
+    function rate(r, p = postcode) {
+      let zone = zoneFor(p),
+        [km, shipping] = r?.rates?.[zone] || [];
+      if (!p) return { shipping: r?.fee || 0, text: "From " + gb(r?.fee || 0) };
+      return {
+        shipping,
+        km,
+        text:
+          shipping == null
+            ? "Outside delivery area"
+            : gb(shipping) + " · " + km + " km",
+      };
+    }
+    const optionsFor = (x) =>
+        list("extras").filter(
+          (m) => m.dish_id === x.id && x.extras?.includes(m.id),
+        ),
+      price = (x) =>
+        (dish(x.id)?.price || 0) +
+        (x.large ? 200 : 0) +
+        optionsFor(x).reduce((a, b) => a + b.price, 0);
+    function totals(p = postcode) {
+      let r = rest(cart[0].rid),
+        s = cart.reduce((a, x) => a + price(x) * x.qty, 0),
+        active = list("promos").find((x) => x.active && x.code === promo);
+      if (!active) promo = "";
+      let v = Math.floor((s * (active?.percent || 0) + 50) / 100),
+        fee = data.service || 0,
+        { shipping, km } = rate(r, p);
+      return {
+        r,
+        s,
+        v,
+        fee,
+        shipping,
+        km,
+        total: shipping == null ? null : s - v + shipping + fee + tip,
+      };
+    }
+    function breakdown(t) {
+      return (
+        row("Subtotal", gb(t.s)) +
+        row("Discount", "−" + gb(t.v)) +
+        row(
+          "Delivery" + (t.km != null ? " · " + t.km + " km" : ""),
+          t.shipping == null ? "Outside delivery area" : gb(t.shipping),
+        ) +
+        row("Service fee", gb(t.fee))
+      );
+    }
+    function confirmAction(title, detail, action, word = "Confirm") {
+      pop(
+        title,
+        "<p>" +
+          esc(detail) +
+          "</p>" +
+          btn("Keep current", "modal.close()") +
+          btn(word, action, "cta"),
+      );
+    }
+    function suggest(r, s) {
+      let d = list("dishes")
+        .filter((x) => x.restaurant_id === r.id && x.available && x.price > 0)
+        .sort((a, b) => a.price - b.price)[0];
+      return (
+        "<p>Add " +
+        gb(r.minimum - s) +
+        " to reach minimum.</p>" +
+        (d
+          ? btn(
+              "Add " + esc(d.name) + " · " + gb(d.price),
+              "quickAdd(" + d.id + ")",
+              "cta",
+            )
+          : "")
+      );
+    }
+    function quickAdd(id) {
+      commitCart([
+        ...cart,
+        {
+          id,
+          rid: dish(id).restaurant_id,
+          large: false,
+          qty: 1,
+          extras: [],
+          note: "",
+        },
+      ]);
+    }
+    function refreshBill() {
+      let p = val("postcode"),
+        t = totals(p),
+        valid = !!zoneFor(p) && t.total !== null;
+      $("bill").innerHTML =
+        breakdown(t) +
+        row("Rider tip", gb(tip)) +
+        (p && !valid ? "<p>Check the UK postcode and delivery area.</p>" : "");
+      titleBox("Checkout" + (valid ? " · " + gb(t.total) : ""));
+      $("submitOrder").textContent = valid
+        ? "Place order · " + gb(t.total)
+        : "Place order";
+    }
+    function receipt(id) {
+      let o = orderBy(id);
+      pop(
+        "Receipt #" + id,
+        `<section id=receipt><h2>${esc(o.shop)}</h2><small>Test order #${id} · ${time(o.date)}</small><p>${esc(o.address)}</p>${o.items.map((x) => row(x.qty + " × " + esc(x.options.name) + (x.options.large ? " · Large" : "") + extraLabel(x.options.extras), gb(x.qty * x.price))).join("")}<hr>${breakdown({ s: o.items.reduce((s, x) => s + x.qty * x.price, 0), v: o.discount, shipping: o.shipping, fee: o.service })}${row("Tip", gb(o.tip))}${row("Total", gb(o.total))}<p>${esc(o.status)} · ${esc(o.method)} · ${esc(o.payment)}</p>${oldFee(o)}<small>Pilot receipt only. No VAT invoice issued.</small></section>` +
+          btn("Print / Save PDF", "window.print()", "cta"),
+      );
+    }
+    function extraLabel(items) {
+      return items?.length
+        ? "<br><small>+ " +
+            items.map((m) => esc(m.name)).join(", ") +
+            "</small>"
+        : "";
+    }
+    function oldFee(o) {
+      return o.legacy
+        ? "<p class=tag>Historical order · no service fee at the time</p>"
+        : "";
+    }
+    function tracking(o) {
+      const shop = rest(o.rid),
+        src = data.zones?.[shop?.zone],
+        dst = data.zones?.[o.zone];
+      if (!src || !dst) return "<p>Map unavailable for this area</p>";
+      let bounds = [
+        Math.min(src[1], dst[1]) - 0.02,
+        Math.min(src[0], dst[0]) - 0.02,
+        Math.max(src[1], dst[1]) + 0.02,
+        Math.max(src[0], dst[0]) + 0.02,
+      ].join(",");
+      return `<details><summary>Tracking map · illustrative areas</summary><p>${esc(o.pickup)} → ${esc(o.zone)}</p><iframe title="Delivery area ${esc(o.zone)}" loading=lazy referrerpolicy=no-referrer src="https://www.openstreetmap.org/export/embed.html?bbox=${bounds}&amp;layer=mapnik&amp;marker=${dst.join(",")}"></iframe><small>Marker shows the approximate delivery area. No live GPS.</small><p><a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_bike&amp;route=${src.join(",")}%3B${dst.join(",")}" target=_blank rel=noopener>View illustrative route ↗</a></p></details>`;
+    }
+    function shareMenu() {
+      pop(
+        "Share menu",
+        input("link", "Menu link", location.href, "readonly") +
+          btn("Copy link", "copyMenu()", "cta") +
+          (navigator.share
+            ? btn(
+                "Share via device",
+                "navigator.share({url:location.href}).catch(()=>{})",
+              )
+            : ""),
+      );
+    }
+    async function copyMenu() {
+      try {
+        await navigator.clipboard.writeText($("link").value);
+        msg("Link copied");
+      } catch {
+        $("link").select();
+        msg("Select Copy to share this link");
+      }
+    }
+    let filters = {};
+    function filterPanel() {
+      const choice = (id, name, values) =>
+        label(
+          name,
+          select(id, [["", "Any"], ...values.map((v) => [v, v])], filters[id]),
+        );
+      pop(
+        "Filter dishes",
+        choice("dietary", "Diet", ["Vegetarian", "Vegan", "Halal"]) +
+          choice("avoid", "Exclude allergen", [
+            "Milk",
+            "Wheat",
+            "Egg",
+            "Soy",
+            "Fish",
+            "Nuts",
+            "Sesame",
+            "Mustard",
+          ]) +
+          choice("offer", "Offers", ["Promo available"]) +
+          choice("stars", "Minimum rating", ["4", "4.5", "5"]) +
+          choice("minutes", "Delivery estimate up to (min)", [
+            "25",
+            "30",
+            "35",
+            "45",
+          ]) +
+          "<small>Illustrative dietary data. Check allergies and halal status with the kitchen.</small>" +
+          btn("Apply filters", "applyFilters()", "cta") +
+          btn("Clear filters", "filters={};modal.close();resetSearch()"),
+      );
+    }
+    function applyFilters() {
+      filters = Object.fromEntries(
+        ["dietary", "avoid", "offer", "stars", "minutes"]
+          .map((id) => [id, val(id)])
+          .filter((x) => x[1]),
+      );
+      modal.close();
+      render();
+    }
+    function matches(d, r) {
+      if (
+        filters.dietary === "Halal"
+          ? !d.halal
+          : filters.dietary &&
+            filters.dietary !== d.diet &&
+            !(filters.dietary === "Vegetarian" && d.diet === "Vegan")
+      )
+        return false;
+      if (
+        filters.avoid &&
+        (!d.allergens ||
+          /check|ask|unknown/i.test(d.allergens) ||
+          d.allergens.toLowerCase().includes(filters.avoid.toLowerCase()))
+      )
+        return false;
+      return (
+        (!filters.offer || list("promos").some((x) => x.active)) &&
+        (!filters.stars || rating(r) >= +filters.stars) &&
+        (!filters.minutes || eta(r) <= +filters.minutes) &&
+        (filter === "All" ||
+          filter === r.cuisine ||
+          (filter === "Under £10" && d.price < 1000)) &&
+        [
+          r.name,
+          r.cuisine,
+          d.name,
+          d.description,
+          d.diet,
+          d.halal ? "halal" : "",
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.toLowerCase())
+      );
+    }
+    function dishResults(rs) {
+      if (!query && !Object.keys(filters).length) return "";
+      let ds = list("dishes").filter((d) =>
+        rs.some(
+          (r) => r.id === d.restaurant_id && d.available && matches(d, r),
+        ),
+      );
+      return ds.length
+        ? "<h2>Matching dishes</h2><div class=grid>" +
+            ds
+              .map(
+                (d) =>
+                  `<button class="card dish" onclick="pickDish(${d.id})">${tile(d.tile)}<strong>${esc(d.name)}</strong><p>${esc(rest(d.restaurant_id).name)} · ${gb(d.price)}</p>${info(d)}</button>`,
+              )
+              .join("") +
+            "</div>"
+        : "";
+    }
+    function pickDish(id) {
+      go(dish(id).restaurant_id);
+      choose(id);
+    }
+
+    function orderActions(o) {
+      let id = o.id;
+      return (
+        btn("Receipt", `receipt(${id})`) +
+        (role === "customer"
+          ? btn("Help / refund", `help(${id})`) +
+            (o.status === "Placed"
+              ? btn("Amend / schedule", `amend(${id})`) +
+                (o.method === "Cash"
+                  ? btn("Cancel order", `cancelOrder(${id})`)
+                  : "")
+              : "")
+          : "") +
+        (o.instructions
+          ? "<p>Instructions · " + esc(o.instructions) + "</p>"
+          : "") +
+        oldFee(o)
+      );
+    }
+    function cancelOrder(id) {
+      confirmAction(
+        "Cancel order #" + id + "?",
+        "The kitchen will be notified.",
+        `send('cancel',{id:${id}})`,
+        "Confirm cancellation",
+      );
+    }
+    function localTime(t) {
+      let d = new Date(t);
+      return new Date(+d - d.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+    }
+    function amend(id) {
+      let o = orderBy(id);
+      pop(
+        "Amend order #" + id,
+        field(
+          "instructions",
+          "Delivery or kitchen instructions",
+          o.instructions,
+          "maxlength=180",
+        ) +
+          field(
+            "when",
+            "Delivery time",
+            o.scheduled ? localTime(o.scheduled) : "",
+            "type=datetime-local",
+          ) +
+          "<small>Leave blank for ASAP. Edit before acceptance. To change dishes, cancel and reorder.</small>" +
+          btn(
+            "Save changes",
+            `send('amend',{id:${id},instructions:val('instructions'),scheduled:val('when')?new Date(val('when')).toISOString():null})`,
+            "cta",
+          ),
+      );
+    }
+    function help(id) {
+      pop(
+        "Order support #" + id,
+        select("kind", [
+          ["Help", "Order help"],
+          ["Refund", "Request refund"],
+        ]) +
+          field("message", "Describe the issue", "", "maxlength=400") +
+          btn(
+            "Send request",
+            `send('help',{id:${id},kind:val('kind'),message:val('message')},()=>go('Inbox'))`,
+            "cta",
+          ),
+      );
+    }
+    function inbox() {
+      return (
+        "<h3>Support</h3>" +
+        (list("tickets")
+          .map(
+            (t) =>
+              `<article class=card><b>${esc(t.kind)} · #${t.order_id} · ${esc(t.status)}</b><p>${esc(t.message)}</p><p>${esc(t.reply)}</p>${role === "admin" ? btn("Respond", `respond(${t.id})`) : ""}</article>`,
+          )
+          .join("") ||
+          "<small>No requests. Use Help / refund on your order.</small>") +
+        "<h3>Order updates</h3>" +
+        btn("Mark all read", "send('seen',{})") +
+        list("alerts")
+          .map(
+            (n) =>
+              `<p>${n.read ? "" : "● "}${esc(n.message)}<br><small>${time(n.date)}</small></p>`,
+          )
+          .join("")
+      );
+    }
+    function respond(id) {
+      pop(
+        "Reply to request",
+        field("response", "Response") +
+          "<p>Record any cash returned separately on the order.</p>" +
+          btn(
+            "Reply",
+            `send('resolve',{id:${id},reply:val('response')})`,
+            "cta",
+          ),
+      );
+    }
+    function join() {
+      let a = list("applications")[0];
+      return (
+        "<h3>Partner with Bitepilot</h3>" +
+        (a
+          ? esc(a.kind + " · " + a.state)
+          : btn("Apply as restaurant", "application('restaurant')") +
+            btn("Apply as rider", "application('rider')"))
+      );
+    }
+    function application(kind) {
+      let shop = kind === "restaurant";
+      pop(
+        "Apply as " + kind,
+        "<p>Use a separate test account. Approval converts this account into a " +
+          kind +
+          " login.</p>" +
+          field("biz", shop ? "Restaurant name" : "Rider name") +
+          field("detail", shop ? "Cuisine" : "Vehicle") +
+          label(
+            "Operating district",
+            select(
+              "district",
+              Object.keys(data.zones)
+                .sort()
+                .map((k) => [k, k]),
+            ),
+          ) +
+          btn(
+            "Apply",
+            `send('apply',{kind:'${kind}',name:val('biz'),detail:val('detail'),zone:val('district')})`,
+            "cta",
+          ),
+      );
+    }
+    function applications() {
+      return (
+        "<h3>Partner applications</h3>" +
+        (list("applications")
+          .map(
+            (a) =>
+              `<article class=card>${esc(a.name + " · " + a.kind + " · " + a.detail + " · " + a.zone)}<p>${a.state}</p>${a.state === "Pending" ? btn("Approve application", `send('decision',{id:${a.id},value:true})`) + btn("Decline", `send('decision',{id:${a.id},value:false})`) : ""}</article>`,
+          )
+          .join("") || "<p>No applications yet.</p>") +
+        "<h3>Restaurants and riders</h3>"
+      );
+    }
+    const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    function hours() {
+      let r = list("restaurants")[0];
+      pop(
+        "Hours & delivery radius",
+        "<p>London time · use 00:00-24:00 or Closed</p>" +
+          weekdays
+            .map((w, i) => row(w, input("day" + i, w, r.hours[i])))
+            .join("") +
+          field(
+            "radius",
+            "Delivery radius (km)",
+            r.radius,
+            "type=number min=1 max=30",
+          ) +
+          btn(
+            "Save hours",
+            `send('hours',{hours:weekdays.map((_,i)=>val('day'+i)),radius:+val('radius')})`,
+            "cta",
+          ),
+      );
+    }
+    function opening(r) {
+      return r.hours
+        ? "<details><summary>Hours and delivery area · " +
+            esc(r.zone) +
+            "</summary><small>" +
+            esc(r.pickup) +
+            " · " +
+            r.radius +
+            " km radius<br>" +
+            r.hours.map((h, i) => weekdays[i] + " " + esc(h)).join("<br>") +
+            "<br>London time. Fee includes 3 km, then 20p per additional km using estimated district centres.</small></details>"
+        : "";
+    }
+    function accountInfo() {
+      pop(
+        "Signed in as " + role,
+        `<h3>${esc(data.profile?.name)}</h3><p>${esc(data.profile?.email)}</p>` +
+          btn("Notifications & help", "go('Inbox')") +
+          btn("Sign out", "logout()", "cta"),
+      );
+    }
+    function cover(r, cls) {
+      return r.id <= 5
+        ? photo(shopPhoto(r.id), cls)
+        : tile(
+            list("dishes").find((d) => d.restaurant_id === r.id)?.tile || 1,
+            cls,
+          );
     }
 
     page = route();
