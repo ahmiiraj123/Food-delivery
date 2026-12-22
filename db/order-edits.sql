@@ -72,9 +72,9 @@ begin
  s:=s-v+o.shipping+o.service+o.tip;
  if s is distinct from (p->>'total')::int then raise exception 'Review updated total';end if;
  update payments set amount=s where order_id=i;
- update orders set total=s,discount=v where id=i;
+ o.total:=s;o.discount:=v;
  end if;
- update orders set instructions=left(p->>'instructions',180),scheduled=sched,eta_at=coalesce(sched,now()+make_interval(mins=>r.eta)) where id=i;
+ update orders set total=o.total,discount=o.discount,instructions=left(p->>'instructions',180),scheduled=sched,eta_at=coalesce(sched,now()+make_interval(mins=>r.eta)) where id=i;
  elsif a='profile' and k='customer' and length(trim(p->>'name')) between 1 and 60 then
  update users set name=trim(p->>'name'),phone=left(p->>'phone',24) where id=u;
  elsif a='address' and k='customer' and pc ~ '^[A-Z]{1,2}[0-9][0-9A-Z]? ?[0-9][A-Z]{2}$' and length(trim(p->>'address')) between 5 and 150 then
@@ -168,7 +168,7 @@ begin
  return jsonb_build_object('uid',u,'role',k,'created',z,'service',svc,
  'zones',(select jsonb_object_agg(area,jsonb_build_array(lat,lng)) from pilot_zones),
  'extras',(select jsonb_agg(m order by m.id) from modifiers m join dishes md on md.id=m.dish_id join restaurants mr on mr.id=md.restaurant_id where case when k='restaurant' then mr.owner_id=u else mr.approved end),
- 'alerts',(select jsonb_agg(jsonb_build_object('id',nt.id,'message',nt.message,'read',nt.read_at,'date',nt.created) order by nt.id desc) from notifications nt where nt.user_id=u),
+ 'alerts',(select jsonb_agg(jsonb_build_object('id',nt.id,'message',nt.message,'read',nt.read_at,'date',nt.created) order by nt.id desc) from (select distinct on (nn.oid,nn.message,nn.created) nn.* from notifications nn where nn.user_id=u and not exists(select from orders bo where bo.id=nn.oid and bo.created_at=nn.created and nn.message like '%Order amended') order by nn.oid,nn.message,nn.created,nn.id desc) nt),
  'tickets',(select jsonb_agg(t order by t.id desc) from support_tickets t where user_id=u or k='admin'),
  'applications',(select jsonb_agg(t order by t.id desc) from pilot_applications t where uid=u or k='admin'),
  'profile',(select jsonb_build_object('name',name,'phone',phone,'email',email) from users where id=u),
