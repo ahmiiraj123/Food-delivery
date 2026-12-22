@@ -1,22 +1,7 @@
 # Bitepilot | London delivery pilot
 [Open the app](https://ahmiiraj123.github.io/Food-delivery/)
 
-Shared sandbox. Use fictional data only. Select Sign in, choose a role and confirm. Use separate browser profiles for simultaneous roles.
-
-|Role|Email|
-|---|---|
-|customer|customer@bitepilot.example.com|
-|Flame & Bun|restaurant@bitepilot.example.com|
-|Spice District|spice@bitepilot.example.com|
-|Little Napoli|napoli@bitepilot.example.com|
-|Nori Lane|sushi@bitepilot.example.com|
-|Garden Table|garden@bitepilot.example.com|
-|Taco Yard|taco@bitepilot.example.com|
-|Crumb House|crumb@bitepilot.example.com|
-|rider|rider@bitepilot.example.com|
-|admin|admin@bitepilot.example.com|
-
-All listed test accounts use `Pilot!2026test`. Never use these public accounts for real deliveries. Each kitchen is assigned to a distinct Neon Auth user. Enter the other kitchen emails manually. Admin controls pilot records only. Rotate and remove these accounts before opening any production service.
+Private pilot testers only. Use fictional data. Rotate previously published credentials before inviting testers.
 
 Neon Auth issues a session cookie and JWT for the Data API. db/schema.sql is the base schema. db/pilot.sql contains the project-specific seed and RPC migration. Apply db/round2.sql after db/pilot.sql, then db/round3.sql and db/order-edits.sql. Role mapping depends on the exact Neon Auth user IDs. No database password belongs in Pages. Guest catalogue comes from a Neon function with a bundled fallback. Signed-in data refreshes by polling. Cash collection is confirmed manually. WELCOME10 applies to food only. No Stripe charge, GPS, payout or real fulfilment. Rider earnings use a sample £3.50 rate.
 ## Stripe test setup
@@ -43,3 +28,11 @@ The checkout function at https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu
 Apply db/round4.sql after db/order-edits.sql. The pilot uses London hours, labelled sample reviews, dish-specific extras and a shared order ETA. Check replacement items for new extras before saving an amendment. Refund approvals record a decision only. Cash must be returned separately.
 
 At 440px, fictional cash order #8 was amended, delivered and checked across four roles. All showed £30.45 after assignment. A £2.25 request received £1.50 approval without moving funds. The temporary onboarding kitchen was paused after testing.
+
+## Release gate
+Apply db/release.sql after round4. Pilot only. Historical approvals without audit metadata remain labelled. Replace shared identities and remove sample records in a separate production environment.
+
+Only STRIPE_TEST_SECRET_KEY is wired. Production requires a new live payment integration. Proposed server settings below are reserved, inactive until implemented. Store private values only in the corresponding Neon function secret store.
+- location function: LOCATION_ENABLED=false, LOCATION_TTL_SECONDS=120. Require consent and HTTPS device location, assigned-order access, expiry and stop on completion. No GPS key required for browser coordinates.
+- notification sender: PUSH_ENABLED=false, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, VAPID_SUBJECT. Add authenticated subscription storage and a sender. Only the public key goes to clients. Worker displays generic alerts.
+- payouts function: PAYOUTS_ENABLED=false, STRIPE_CONNECT_SECRET_KEY, STRIPE_CONNECT_WEBHOOK_SECRET. Complete Connect verification, ledger and idempotent transfers before enabling. No live payouts.

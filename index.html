@@ -593,7 +593,13 @@
   <script defer src="london.js"></script>
   <script defer src="meals.js"></script>
   <script defer src="photos.js"></script>
-  <header>
+  <style>
+#pilot{background:#123f36;color:white;text-align:center;font:bold 13px/1.5 system-ui;padding:7px}
+main h2 svg,dialog svg,.stamp svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;vertical-align:middle;margin-right:7px;stroke-linecap:round;stroke-linejoin:round}
+.audit{overflow-wrap:anywhere;padding:16px;margin:12px 0}
+button{min-height:44px} nav button{min-width:0}
+@media(prefers-reduced-motion:no-preference){dialog[open],.audit,main h2,.street{animation:arrive .32s ease-out}button:active{transform:scale(.97)}@keyframes arrive{from{opacity:0;transform:translateY(6px)}}}
+</style><div id="pilot">PILOT · Sample menus and orders · Fictional details only</div><header>
     <button class="logo" onclick="go(home())">bitepilot.</button
     ><small id="location"></small><button id="account"></button>
     <div id="toast" role="status"></div>
@@ -1040,7 +1046,7 @@
       modal.showModal();
     }
     function titleBox(t) {
-      $("title").textContent = t;
+      $("title").innerHTML = navIcon("Menu") + esc(t);
     }
     async function auth(path, body) {
       let r = await request(
@@ -1100,10 +1106,7 @@
         throw Error("Session changed. Please sign in again.");
       return j;
     }
-    function fill(r) {
-      $("email").value = r + "@bitepilot.example.com";
-      $("pass").value = "Pilot!2026test";
-    }
+
     async function logout() {
       if (busy) return;
       busy = true;
@@ -1437,7 +1440,7 @@
     function basket() {
       if (!cart.length)
         return (
-          "<h2>Your basket is empty</h2>" +
+          "<h2>"+navIcon("Basket")+"Your basket is empty</h2>" +
           btn("Explore restaurants", "go('Explore')")
         );
       let { r, s, v, total, fee } = totals();
@@ -1524,9 +1527,9 @@
       resume = dest;
       pop(
         "Sign in",
-        `<p>Use fictional details in this pilot. Test logins are shared.</p><div class="row wrap">${["customer", "restaurant", "rider", "admin"].map((r) => btn(r, "fill('" + r + "')")).join("")}</div><form onsubmit="event.preventDefault();signIn()">${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password required")}<button class=cta>Sign in</button></form>${btn("Create customer account", "signup()")}`,
+        `<p>Use fictional details in this pilot. No real deliveries or payments.</p><form onsubmit="event.preventDefault();signIn()">${field("email", "Email", "", "type=email required")}${field("pass", "Password", "", "type=password required")}<button class=cta>Sign in</button></form>${btn("Create customer account", "signup()")}`,
       );
-      fill("customer");
+      
     }
     function signup() {
       pop(
@@ -1685,7 +1688,7 @@
         "<section>" +
         (role === "restaurant" && shop ? shopBar(shop) : "") +
         (role === "rider" ? riderBar() : "") +
-        "<h2>" +
+        "<h2>" + navIcon(page) +
         ({
           Orders:
             role === "customer"
@@ -2084,7 +2087,7 @@
  ${customer && i === 6 ? (o.review ? "<p>Reviewed · " + o.review.rating + " stars · " + esc(o.review.comment) + "</p>" + (o.review.reply ? "<p>Restaurant · " + esc(o.review.reply) + "</p>" : "") : btn("Leave review", "review(" + o.id + ")", "cta")) : ""}
  ${customer && past(o) ? btn("Reorder", "reorder(" + o.id + ")") : ""}</article>`;
           })
-          .join("") || "No orders here yet.") +
+          .join("") || '<p class="stamp">'+navIcon("Orders")+"No orders here yet.</p>") +
         (role === "restaurant" && page === "Orders"
           ? btn(
               "View history (" + all.filter(past).length + ")",
@@ -2137,13 +2140,15 @@
     function shopBar(r) {
       return (
         shopGuide(r) +
-        `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + btn("Hours & radius", "hours()") + '<div class="row wrap">' + btn(r.manual ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.manual},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.manual},busy:${!r.busy}})`) + "</div>" : "Pending approval"}</div>`
+        `<div class=card><h3>${esc(r.name)}</h3>${r.approved ? statusLine(r) + btn("Hours & radius", "hours()") + '<div class="row wrap">' + btn(r.manual ? "Close restaurant" : "Open restaurant", `send('store',{open:${!r.manual},busy:${r.busy}})`) + btn(r.busy ? "End busy mode" : "Busy mode", `send('store',{open:${r.manual},busy:${!r.busy}})`) + "</div>" : "Paused · Contact the pilot administrator to restore access."}</div>`
       );
     }
     function riderBar() {
       let r = list("riders")[0];
-      return r?.approved
-        ? row(
+      if(!r?.approved)return "<p>Paused · Contact the pilot administrator to resume.</p>";
+if(!r.vehicle)return '<section class="card audit"><h3>Approved · Set up deliveries</h3><p>1 · Confirm your vehicle. 2 · Go online to receive offers. Use the kitchen code at pickup and customer code at delivery.</p>'+["Bicycle","Car","Scooter"].map(v=>btn(v,"send('vehicle',{vehicle:'"+v+"'})")).join(" ")+"</section>";
+return r?.approved
+        ? "<p>"+esc(r.vehicle)+" · "+(r.online?"Ready for offers":"Go online to activate deliveries")+"</p>"+row(
             r.online ? "Online" : "Offline",
             btn(
               r.online ? "Go offline" : "Go online",
@@ -2232,7 +2237,15 @@
           ),
       );
     }
-    function report() {
+    function refundReport(){
+const all=list("refunds"),sum=f=>gb(all.reduce((n,t)=>n+(f(t)||0),0)),amt=n=>n==null?"Unrecorded":gb(n);
+return '<section id="refundReport"><h3>Refunds · '+all.length+'</h3>'+row("Requested",sum(t=>t.requested))+row("Approved",sum(t=>t.granted))+row("Pending decision",sum(t=>t.status==="open"?t.requested:0))+row("Outstanding cash",sum(t=>t.status==="Approved"?t.granted:0))+row("Recorded returned",sum(t=>t.status==="Cash returned"?t.granted:0))+
+"<small>Totals exclude missing amounts. "+all.filter(t=>t.requested==null).length+" legacy requests lack amounts. Cash is handled manually. Resolve open requests in Inbox.</small>"+
+all.map(t=>{
+let reserved=all.filter(x=>x.order_id===t.order_id&&x.status==="Approved").reduce((n,x)=>n+x.granted,0),net=t.orderTotal-t.returned-reserved;
+return '<article class="card audit"><b>#'+t.order_id+' · '+esc(t.customer)+' · '+esc(t.status)+'</b>'+row("Order",gb(t.orderTotal))+row("Requested",amt(t.requested))+row("Approved",amt(t.status==="Declined"?0:t.granted))+row("Rejected portion",t.requested!=null&&["Approved","Cash returned","Declined"].includes(t.status)?gb(t.requested-(t.granted||0)):"—")+row("Order after returns & approvals",gb(net))+
+'<small>'+(net<0||t.orderTotal!==t.paidTotal?"Check payment":"Payment matches order")+'</small><p>Reason · '+esc(t.message)+'</p><p>'+esc(t.reply||"")+'</p><small>'+esc(t.decided_at?(t.agent||t.decided_by)+" · "+new Date(t.decided_at).toLocaleString("en-GB",{timeZone:"Europe/London"})+" London":t.status==="open"?"Awaiting decision":"Legacy decision · actor and date unavailable")+'</small></article>'}).join("")+"</section>"}
+function report() {
       let done = list("orders").filter((o) => o.status === "Delivered"),
         sum = (f) => gb(done.reduce((s, o) => s + f(o), 0)),
         net = (o) =>
@@ -2243,7 +2256,7 @@
                   100,
               );
       return (
-        row("Completed deliveries", done.length) +
+        (role==="admin"?refundReport():"")+row("Completed deliveries", done.length) +
         (role === "admin"
           ? row(
               "Cash collected",
@@ -2693,8 +2706,9 @@
         return "<p>To apply as a rider or restaurant, create a dedicated customer account. This login is shared.</p>";
       return (
         "<h3>Partner with Bitepilot</h3>" +
-        (a
-          ? esc(a.kind + " · " + a.state)
+        (a?.state==="Declined"?"<p>Declined · Check your details and apply again.</p>":"")+
+        (a && a.state!=="Declined"
+          ? esc(a.kind + " · " + a.state+(a.state==="Pending"?" · Awaiting admin review. Reopen your account after approval.":""))
           : btn("Apply as restaurant", "application('restaurant')") +
             btn("Apply as rider", "application('rider')"))
       );
@@ -2806,7 +2820,7 @@
       Reviews: "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z",
     };
     function navIcon(t) {
-      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPaths[t]}"/></svg>`;
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPaths[t]||iconPaths.Orders}"/></svg>`;
     }
     function detailsFor(extras, note) {
       return (
