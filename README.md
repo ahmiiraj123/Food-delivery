@@ -6,12 +6,25 @@ Shared sandbox. Use fictional data only. Select Sign in, choose a role and confi
 |Role|Email|
 |---|---|
 |customer|customer@bitepilot.example.com|
-|restaurant|restaurant@bitepilot.example.com|
+|Flame & Bun|restaurant@bitepilot.example.com|
+|Spice District|spice@bitepilot.example.com|
+|Little Napoli|napoli@bitepilot.example.com|
+|Nori Lane|sushi@bitepilot.example.com|
+|Garden Table (pending approval)|garden@bitepilot.example.com|
 |rider|rider@bitepilot.example.com|
 |admin|admin@bitepilot.example.com|
 
-All four test accounts use `Pilot!2026test`. Never use these public accounts for real deliveries. The restaurant login operates all three seed kitchens. Admin controls pilot records only. Rotate and remove these accounts before opening any production service.
+All listed test accounts use `Pilot!2026test`. Never use these public accounts for real deliveries. Each kitchen is assigned to a distinct Neon Auth user. Enter the other kitchen emails manually. Admin controls pilot records only. Rotate and remove these accounts before opening any production service.
 
-Neon Auth issues a session cookie and JWT for the Data API. db/schema.sql is the base schema. db/pilot.sql contains the project-specific seed and RPC migration. Role mapping depends on the exact Neon Auth user IDs. No database password belongs in Pages. Guest catalogue comes from a Neon function with a bundled fallback. Signed-in data refreshes by polling. Cash collection is confirmed manually. WELCOME10 applies to food only. No Stripe charge, GPS, payout or real fulfilment. Rider earnings use a sample £3.50 rate.
+Neon Auth issues a session cookie and JWT for the Data API. db/schema.sql is the base schema. db/pilot.sql contains the project-specific seed and RPC migration. Apply db/round2.sql after db/pilot.sql. Role mapping depends on the exact Neon Auth user IDs. No database password belongs in Pages. Guest catalogue comes from a Neon function with a bundled fallback. Signed-in data refreshes by polling. Cash collection is confirmed manually. WELCOME10 applies to food only. No Stripe charge, GPS, payout or real fulfilment. Rider earnings use a sample £3.50 rate.
 ## Stripe test setup
-The checkout function at https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu-central-1.aws.neon.tech/ also serves the guest menu. Set STRIPE_TEST_SECRET_KEY in the Neon checkout function's write-only secrets and configure Stripe sandbox checkout.session.completed to POST to this URL. Never commit keys. The handler retrieves the session directly from Stripe and verifies test mode, status, GBP amount and order UUID before releasing an awaiting order. Only test-mode keys are accepted. No refunds or expiry cleanup yet. Build with npm install @neondatabase/serverless esbuild then npx esbuild checkout.mjs --bundle --platform=node --format=esm --minify --outfile=index.mjs and deploy the bundled index.mjs to Neon. 
+The checkout function at https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu-central-1.aws.neon.tech/ also serves the guest menu. Set STRIPE_TEST_SECRET_KEY in the Neon checkout function's write-only secrets and configure Stripe sandbox checkout.session.completed to POST to this URL. Never commit keys. The handler retrieves the session directly from Stripe and verifies test mode, status, GBP amount and order UUID before releasing an awaiting order. Only test-mode keys are accepted. Cash refunds are manual records. No Stripe refunds or session expiry cleanup yet. Build with npm install @neondatabase/serverless esbuild then npx esbuild checkout.mjs --bundle --platform=node --format=esm --minify --outfile=index.mjs and deploy the bundled index.mjs to Neon. 
+
+## Pilot behaviour
+
+- Restaurant URLs use #restaurant/1 through #restaurant/5. A basket belongs to one kitchen. Cart lines persist in this browser. A promo and tip last until checkout, clearing, replacement, or reload. WELCOME10 applies before the delivery fee, service fee and tip.
+- Login and signup use Neon Auth. New users become customers on the server. A public test account shares order and review state between testers. Use a separate test login for independent reviews. Only use fictional details for orders and profile addresses.
+- Use separate browser profiles to test all roles. Accept the order, choose prep time, start preparing and mark ready. A rider accepts a ready offer. The kitchen displays the pickup code. After assignment the customer displays the delivery code. Each must be entered by the rider. Eight failed attempts require admin code reset.
+- A scheduled ticket appears immediately in the kitchen. Dispatch opens 20 minutes before scheduled delivery. Times are estimates. The map uses illustrative London coordinates, a sample rider and OpenStreetMap. No device GPS is collected. Navigation opens an external Google Maps link.
+- Promos, approvals and fees affect all testers. Garden Table starts pending. Approve it from Approvals to test its storefront. A rejected rider offer is hidden for that rider. Earnings are estimates only, with no bank transfer. Diet, calories, allergens and photos are illustrative.
+- Sample image files in photos.js come from images.unsplash.com and are served with the site for predictable loading.

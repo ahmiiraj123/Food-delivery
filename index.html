@@ -405,13 +405,42 @@
         font-size: 12px;
       }
     }
+    dialog button + button,
+    section > button + button {
+      margin: 6px 0 0 6px;
+    }
+    dialog button.cta {
+      margin: 12px 0 0;
+    }
+    button:focus-visible {
+      outline: 3px solid #278462;
+    }
+    #toast {
+      position: static;
+    }
+    body:has(#toast:not(:empty)) header {
+      box-shadow: 0 2px 0 #cefa79;
+    }
+    #toast:not(:empty) {
+      position: static;
+      max-width: none;
+      width: 100%;
+    }
+    header {
+      flex-wrap: wrap;
+    }
+    #toast:not(:empty) {
+      flex-basis: 100%;
+      border-radius: 10px;
+    }
   </style>
   <script defer src="photos.js"></script>
   <header>
     <button class="logo" onclick="go(home())">bitepilot.</button
     ><small id="location"></small><button id="account"></button>
+    <div id="toast" role="status"></div>
   </header>
-  <div id="toast" role="status"></div>
+
   <main id="main"></main>
   <nav id="nav"></nav>
   <dialog id="modal">
@@ -426,8 +455,30 @@
     const gateway =
       "https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu-central-1.aws.neon.tech/";
     let stripe = false;
+    async function request(url, options = {}, retry = true) {
+      for (let i = 0; i < 2; i++) {
+        const controller = new AbortController();
+        const timeout = setTimeout(
+          () => controller.abort(),
+          retry ? 14000 : 40000,
+        );
+        try {
+          let r = await fetch(url, { ...options, signal: controller.signal });
+          if (!retry || i || ![502, 503, 504].includes(r.status)) return r;
+        } catch (e) {
+          if (!retry || i)
+            throw Error(
+              retry
+                ? "Connection interrupted. Please retry."
+                : "No response. Check your orders before repeating the action.",
+            );
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+    }
     async function service(payload) {
-      let res = await fetch(
+      let res = await request(
         gateway,
         payload
           ? {
@@ -439,6 +490,7 @@
               body: JSON.stringify(payload),
             }
           : {},
+        !payload,
       );
       let j = await res.json();
       if (!res.ok) throw Error(j.message);
@@ -471,9 +523,9 @@
       try {
         let j = await service();
         stripe = j.enabled;
-        if (!role && !busy && !modal.open && !booting) {
+        if (!role && !busy && !booting) {
           data = j.catalog;
-          if (!$("search")?.matches(":focus")) render();
+          if (!modal.open && !$("search")?.matches(":focus")) render();
         }
       } catch {
         if (!role && !booting)
@@ -741,39 +793,47 @@
       $("title").textContent = t;
     }
     async function auth(path, body) {
-      let r = await fetch(AUTH + "/" + path, {
-        credentials: "include",
-        cache: "no-store",
-        ...(body
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(body),
-            }
-          : {}),
-      });
+      let r = await request(
+        AUTH + "/" + path,
+        {
+          credentials: "include",
+          cache: "no-store",
+          ...(body
+            ? {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+              }
+            : {}),
+        },
+        path === "sign-in/email" || path === "token",
+      );
       if (!r.ok)
         throw Error(
           "Sign-in failed. Check your credentials and allow session cookies.",
         );
       return r.json();
     }
-    async function rpc(action = "read", args = {}) {
+    async function rpc(action = "read", args = {}, attempt = 0) {
       if (!jwt || Date.now() - last > 120000) {
         jwt = (await auth("token")).token;
         last = Date.now();
       }
-      let r = await fetch(API, {
-          cache: "no-store",
-          method: "POST",
-          headers: {
-            Authorization: "Bearer " + jwt,
-            "Content-Type": "application/json",
+      let r = await request(
+          API,
+          {
+            cache: "no-store",
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + jwt,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              p: { action, request: crypto.randomUUID(), ...args },
+            }),
           },
-          body: JSON.stringify({
-            p: { action, request: crypto.randomUUID(), ...args },
-          }),
-        }),
+          action === "read",
+        ),
         j = await r.json();
       if (!r.ok || j.error) {
         jwt = "";
@@ -782,6 +842,10 @@
       let sub = JSON.parse(
         atob(jwt.split(".")[1].replaceAll("-", "+").replaceAll("_", "/")),
       ).sub;
+      if ((!j.role || j.uid !== sub) && action === "read" && !attempt) {
+        jwt = "";
+        return rpc(action, args, 1);
+      }
       if (!j.role || j.uid !== sub)
         throw Error("Session changed. Please sign in again.");
       return j;
@@ -1188,8 +1252,8 @@
         booting = false;
         clearFilter();
         const id = pendingSave;
-        pendingSave = null;
         if (role === "customer" && id) data = await rpc("save", { id });
+        pendingSave = null;
         go(role === "customer" && resume ? resume : home(), true);
         if (id && role === "customer") msg("Restaurant saved");
       } catch (e) {
