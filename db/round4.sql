@@ -182,7 +182,7 @@ begin
  if nxt='Accepted' then
  q:=coalesce((p->>'prep')::int,20);
  if q not between 5 and 90 then raise exception 'Choose 5–90 minutes'; end if;
- update orders set prep=q,eta_at=greatest(eta_at,scheduled,now()+make_interval(mins=>q+10)) where id=i;
+ update orders set prep=q,eta_at=case when q=prep then eta_at else greatest(eta_at,scheduled,now()+make_interval(mins=>q+10)) end where id=i;
  end if;
  if nxt='Ready' and o.scheduled>now()+interval '20 minutes' then raise exception 'Dispatch opens 20 minutes before scheduled delivery'; end if;
  elsif k='rider' and courier is not null and online_now and not exists(select from pilot_passes where rid=courier and oid=i) and o.status='Ready' and nxt='Assigned' then

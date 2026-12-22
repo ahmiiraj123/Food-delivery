@@ -1496,8 +1496,12 @@
             esc(reason(r) || "Choose a delivery postcode") +
             "</p>" +
             btn("Change postcode", "pickPost()")
-          : cart.some((x) => !dish(x.id)?.available)
-            ? "Remove unavailable items"
+          : cart.some(
+                (x) =>
+                  !dish(x.id)?.available ||
+                  optionsFor(x).length !== (x.extras || []).length,
+              )
+            ? "Menu changed. Remove unavailable items and reselect extras."
             : s < r.minimum
               ? suggest(r, s)
               : btn(
@@ -1731,7 +1735,15 @@
         let rr = list("reviews").filter((x) => +x.rid === +r.id);
         return rr.length ? rr.reduce((s, x) => s + x.rating, 0) / rr.length : 0;
       };
+    function feeText(r) {
+      if (!r.rates) return "Checking area…";
+      let q = rate(r);
+      return q.shipping == null
+        ? "Outside delivery area"
+        : q.text + " delivery";
+    }
     function statusLine(r) {
+      if (!r.rates) return "<span class=tag>Checking availability…</span>";
       if (blocked(r)) return `<span class="tag shut">${esc(reason(r))}</span>`;
       return `<span class=tag>${r.open ? (r.busy ? "Busy" : "Open") : "Closed"}</span> ${r.open ? eta(r) + "–" + (eta(r) + 10) + " min" : ""}`;
     }
@@ -1793,7 +1805,7 @@
         rs
           .map(
             (r) =>
-              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${cover(r, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${rate(r).text} delivery · ${gb(r.minimum)} min</small></p>${row(score(r), btn("View menu →", "go(" + r.id + ")"))}</article>`,
+              `<article class=card><button class=cover aria-label="Open ${esc(r.name)}" onclick="go(${r.id})">${cover(r, "wide")}</button><div class=row><h3><a href="#restaurant/${r.id}" onclick="event.preventDefault();go(${r.id})">${esc(r.name)}</a></h3>${btn(list("saved").includes(r.id) ? "♥ Saved" : "♡ Save", "savePlace(" + r.id + ")")}</div>${statusLine(r)}<p><small>${esc(r.cuisine)} · ${feeText(r)} · ${gb(r.minimum)} min</small></p>${row(score(r), btn("View menu →", "go(" + r.id + ")"))}</article>`,
           )
           .join("") +
         "</div><small>Public pilot · Sample photos and times. Use fictional details.</small>";
@@ -1815,7 +1827,7 @@
         row(btn("← Back", "backMenu()"), btn("Share menu", "shareMenu()")) +
         cover(r, "banner") +
         opening(r) +
-        `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${rate(r).text} delivery</p><small>Illustrative menu. Dietary and calorie data are samples. Confirm allergies with the kitchen.</small>` +
+        `<h1>${esc(r.name)}</h1>${statusLine(r)}<p>${gb(r.minimum)} min · ${feeText(r)}</p><small>Illustrative menu. Dietary and calorie data are samples. Confirm allergies with the kitchen.</small>` +
         [...new Set(ds.map((d) => d.section))]
           .map(
             (c) =>
@@ -2614,7 +2626,7 @@
             ds
               .map(
                 (d) =>
-                  `<button class="card dish" onclick="pickDish(${d.id})">${tile(d.tile)}<strong>${esc(d.name)}</strong><p>${esc(rest(d.restaurant_id).name)} · ${gb(d.price)}</p>${info(d)}</button>`,
+                  `<button class="card dish" ${blocked(rest(d.restaurant_id)) ? "disabled" : ""} onclick="pickDish(${d.id})">${tile(d.tile)}<strong>${esc(d.name)}</strong><p>${esc(rest(d.restaurant_id).name)} · ${gb(d.price)}</p>${info(d)}</button>`,
               )
               .join("") +
             "</div>"
@@ -2812,10 +2824,14 @@
     }
     function blocked(r) {
       return (
-        !r?.approved || !r.open || (!!postcode && rate(r).shipping == null)
+        !r?.rates ||
+        !r?.approved ||
+        !r.open ||
+        (!!postcode && rate(r).shipping == null)
       );
     }
     function reason(r) {
+      if (!r?.rates) return "Checking…";
       return !r?.approved
         ? "Unavailable"
         : !r.open

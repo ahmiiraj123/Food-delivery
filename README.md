@@ -37,3 +37,9 @@ The checkout function at https://br-winter-math-bg1qfixh-checkout.compute.c-9.eu
 - Open Profile to add a fictional address. A new customer account can apply to become a partner. Approval changes the account role. The shared customer login is reserved for testing. Restaurant owners can add dishes and set London opening hours. Riders start offline.
 - Customers can change time or instructions before acceptance. Cash orders also support changing quantities or cancelling before acceptance. Use Help / refund for other changes. An admin can respond in Inbox. Recording a cash refund is a separate manual confirmation.
 - Inbox events persist in Neon. The push_state column is reserved for a future sender. No background pushes are sent. The map shows postcode areas, with illustrative route links and no live GPS.
+
+### Round 4 pilot checks
+
+Apply db/round4.sql after db/order-edits.sql. The pilot uses London hours, labelled sample reviews, dish-specific extras and a shared order ETA. Check replacement items for new extras before saving an amendment. Refund approvals record a decision only. Cash must be returned separately.
+
+At 440px, fictional cash order #8 was amended, delivered and checked across four roles. All showed £30.45 after assignment. A £2.25 request received £1.50 approval without moving funds. The temporary onboarding kitchen was paused after testing.
